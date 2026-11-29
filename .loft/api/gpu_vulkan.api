@@ -1,0 +1,32 @@
+# gpu_vulkan 0.2.4 — public API surface
+# generated from /home/jurjens/.loft/registry/gpu_vulkan-0.2.4
+# use it with: use gpu_vulkan::*;
+
+## src/gpu_vulkan.loft
+
+// This backend's table, for `gpu::open`; 0 on a machine it has no window host for.  `open`
+// answers null where no Vulkan 1.3 driver draws into the window.
+pub fn table() -> i64
+
+// Whether this library was built checked (`c/checked.sh`) and its checks are on.  The library
+// as it is published is not, and pays nothing for the checks: `faults` is then always 0.
+// 
+// Vulkan's validation layer (`VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation`) sees a wrong
+// call of Vulkan.  A checked build sees what that layer cannot: a buffer, texture, target or
+// pipeline of this backend used after its release, released twice, or used after its device
+// closed.  The call is refused, counted, and written to stderr with the call it came from.
+// `GPU_VULKAN_DEBUG=abort` stops the program at the first fault, `GPU_VULKAN_DEBUG=0` turns
+// the checks off.
+pub fn checked() -> boolean
+
+// Turn a checked build's checks off, or on again.  Ask before `table()`: a device opened
+// through a table taken earlier keeps what that table did.
+pub fn check(on: boolean)
+
+// How many faults a checked build has seen in this program.
+pub fn faults() -> integer
+
+// For this library's own tests: release one buffer of the window opened last twice, then give
+// it to a draw, as no program can through `gpu`, and answer how many faults that added — 2 in a
+// checked build with its checks on (and not set to abort), 0 otherwise.
+pub fn check_catches() -> integer

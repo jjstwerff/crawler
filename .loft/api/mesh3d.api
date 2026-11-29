@@ -1,5 +1,5 @@
-# mesh3d 0.1.5 — public API surface
-# generated from /home/jurjens/.loft/registry/mesh3d-0.1.5
+# mesh3d 0.1.6 — public API surface
+# generated from /home/jurjens/.loft/registry/mesh3d-0.1.6
 # use it with: use mesh3d::*;
 
 ## src/math.loft

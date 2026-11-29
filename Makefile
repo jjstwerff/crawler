@@ -37,9 +37,8 @@
 #                 no rule is defined twice.  ~1 s, no build.
 #
 #   make check-native
-#                 Validate the NATIVE / wasm codegen path (run before
-#                 `make game`).  Needs the loft toolchain's rlibs to match
-#                 your system rustc — rebuild loft if it reports E0514.
+#                 Validate the NATIVE (C) codegen path (run before
+#                 `make game`).
 #
 #   make shot     Render one frame under Xvfb and save story.png.
 #
@@ -74,10 +73,12 @@
 # registry libs). LOFT_REPO=<dir> switches to that repo's binary + explicit flags.
 ifeq ($(strip $(LOFT_REPO)),)
   LOFT      := loft
+  LOFT_PATH :=
   LOFTFLAGS :=
 else
   LOFT      := $(LOFT_REPO)/target/release/loft
-  LOFTFLAGS := --path $(LOFT_REPO)/ --lib $(LOFT_REPO)/lib/
+  LOFT_PATH := --path $(LOFT_REPO)/
+  LOFTFLAGS := $(LOFT_PATH) --lib $(LOFT_REPO)/lib/
 endif
 
 # Character bundles live in bundles/<name>/; add each as a lib dir so the generated
@@ -226,14 +227,11 @@ check: src/bundles.loft
 	    else echo "    ok  $$e"; fi; \
 	done; [ $$fail -eq 0 ] || exit 1
 
-# Native / wasm codegen gate.  Compiles the generated Rust with rustc, so it
-# needs the loft toolchain's prebuilt rlibs to match the system rustc.
+# Native C codegen gate.  Compiles through the C backend without running.
 check-native:
-	@echo "  compiling (native Rust codegen gate) ..."
-	@$(LOFT) --check $(LOFTFLAGS) $(SRC) || { \
+	@echo "  compiling (native C codegen gate) ..."
+	@$(LOFT) --native --check $(LOFTFLAGS) $(SRC) || { \
 	    echo "    FAIL: native compile."; \
-	    echo "    If E0514 (rustc version mismatch): reinstall/rebuild loft —"; \
-	    echo "      ( cd ../loft && make install )   or   make check-native LOFT_REPO=../loft2"; \
 	    exit 1; }
 
 # Is the installed `loft` current + working?  Compares the installed binary against a
@@ -283,7 +281,7 @@ test: phony-check
 # orthographic relief) straight from overland.loft at 10 m/px, in the in-game palette.
 #
 # ⚠ NATIVE, NOT BY PREFERENCE. Interpreted this samples 1350x910 px through the overland and
-# runs past ten minutes; --native-release does it in ~35 s. That is the documented 7-22x, and
+# runs past ten minutes; --ship does it in ~35 s. That is the documented 7-22x, and
 # it is why this target exists at all: there was none, so the invocation had to be
 # reconstructed each time — and the file quietly stopped compiling for two months (six
 # undischarged `float?` divides from a tightened rule) with nothing to notice.
@@ -295,8 +293,8 @@ test: phony-check
 # about the world being deterministic. A diff here is either a deliberate worldgen change or
 # a bug; either way, look at the picture before committing it.
 ovshot:
-	@echo "  [ovshot] doc/world_loft.png + doc/world_ortho.png (native, ~35 s) ..."
-	@$(LOFT) --native-release $(LOFTFLAGS) $(BUNDLE_LIBS) src/ovshot.loft 2>&1 | grep '^ovshot:'
+	@echo "  [ovshot] doc/world_loft.png + doc/world_ortho.png (native --ship, ~35 s) ..."
+	@$(LOFT) --ship $(LOFTFLAGS) $(BUNDLE_LIBS) src/ovshot.loft 2>&1 | grep '^ovshot:'
 	@if [ -n "$$(git status --porcelain doc/ 2>/dev/null)" ]; then \
 	    echo "  ⚠ doc/ CHANGED — the world derivation moved. Look at the images before committing:"; \
 	    git status --short doc/; \
@@ -384,23 +382,20 @@ probe:
 # `make viewer-gold` — headless: render the dual frame under Xvfb, diff vs the
 #                      golden (imagemagick `compare`, fuzz-tolerant). On first run
 #                      (no golden) it prints the copy command to adopt the frame.
-# `make viewer-release` — the NATIVE (rustc -O) viewer: ~22x the interpreter on the chunk hot
-#                      path (measured: per-chunk 1024ms -> 46ms; startup ~38s -> ~2s). loft
-#                      --native-release builds-if-needed (caches the compiled binary; recompiles
-#                      only when src changes) then runs. Native GL from a *consumer* project is
-#                      currently gated upstream (graphics P269 registration + a `cfg_if`
-#                      StableCrateId link collision — see plans/2-chunked-lod-world/
-#                      s5-viewer-smooth.md). This target is NATIVE-ONLY: it sets
-#                      LOFT_REQUIRE_NATIVE=1 (loft hard-errors instead of silently interpreting any
-#                      library) and never falls back to the interpreter — if native is unavailable
-#                      it reports why and exits non-zero. Use `make viewer` for the interpreter.
+# `make viewer-release` — the NATIVE (--ship, C -O3) viewer: ~22x the interpreter on the chunk hot
+#                      path (measured: per-chunk 1024ms -> 46ms; startup ~38s -> ~2s; Ortler 9x2
+#                      18-tri chunks 420ms -> 39ms). Builds a standalone C-compiled binary into
+#                      build/viewer/viewer with LOFT_REQUIRE_NATIVE=1 (no interpreter fallback);
+#                      pass VIEWER_RUN=1 to launch it after building. Use `make viewer` for the
+#                      interpreter.
 # The viewer resolves entirely from installed libs: graphics/hex_grid/hex_terrain from the
 # registry (declared in loft.toml), math from the installed stdlib. No sibling --lib dirs — so
 # it doesn't depend on ../loft-libs-* checkouts and avoids the source-lib native-compile fallback.
 # (story/test still need $(LIB_DEPS): engine_host is sibling-only, not registry-published.)
-# Viewer-side libs added on top of LOFTFLAGS: src/realworld/ (region.loft, hydro.loft,
+# Viewer-side libs added on top of LOFT_PATH: src/realworld/ (region.loft, hydro.loft,
 # trimesh.loft) and src/regions/ (ortler.loft = the generated per-region data module).
-VIEWER_FLAGS := --lib src/realworld/ --lib src/regions/
+VIEWER_FLAGS := $(LOFT_PATH) --lib src/realworld/ --lib src/regions/
+VIEWER_OUT   := build/viewer
 VIEWER_GOLD  := tools/golden/viewer_s5e.png
 VIEWER_GOLD_TALUS := tools/golden/viewer_s5e_talus.png
 
@@ -413,23 +408,17 @@ viewer:
 	@echo "           full landscape), VIEWER_DETAIL=1 (detail slice, +VIEWER_TALUS=1 talus pane) ..."
 	@$(LOFT) --interpret $(VIEWER_FLAGS) src/viewer.loft
 
-# Native (rustc -O) viewer — NATIVE ONLY. Runs --native-release directly (the real build, which
-# `--check --native` does NOT fully exercise — it false-passes on P269), with LOFT_REQUIRE_NATIVE=1
-# so loft hard-errors instead of silently interpreting any library. NO interpreter fallback: on a
-# native failure it prints why and exits non-zero. Use `make viewer` for the interpreter.
-# Currently upstream-gated: registry graphics isn't registered for --native (loft#396), and a
-# coherent-tree build needs the graphics native cdylib rebuilt for the current rustc (E0514).
+# Standalone C-compiled (--ship) viewer — NATIVE ONLY (`--ship --out` emits a native C ELF
+# binary with no interpreter fallback). Pass VIEWER_RUN=1 to launch it after building;
+# use `make viewer` for the interpreter.
 viewer-release:
 	@command -v $(LOFT) >/dev/null 2>&1 || { echo "  viewer-release: loft not found ($(LOFT))"; exit 1; }
-	@echo "  [viewer-release] NATIVE (rustc -O) viewer — no interpreter fallback; WASD/QE pan-zoom, Esc quits ..."
-	@LOFT_REQUIRE_NATIVE=1 $(LOFT) --native-release $(VIEWER_FLAGS) src/viewer.loft || { \
-	    echo ""; \
-	    echo "  viewer-release: NATIVE build FAILED — not falling back to the interpreter (by design)."; \
-	    echo "    Native GL from a consumer is upstream-gated: graphics #native not registered for"; \
-	    echo "    --native (loft#396); a coherent-tree build needs the graphics native cdylib rebuilt"; \
-	    echo "    for the current rustc (E0514). See plans/2-chunked-lod-world/s5-viewer-smooth.md."; \
-	    exit 1; \
-	  }
+	@echo "  [viewer-release] building standalone C (--ship) viewer -> $(VIEWER_OUT)/viewer ..."
+	@$(LOFT) --ship --out $(VIEWER_OUT) $(VIEWER_FLAGS) src/viewer.loft || { \
+	    echo "  viewer-release: NATIVE (--ship) build FAILED"; exit 1; }
+	@test -x $(VIEWER_OUT)/viewer || { echo "  viewer-release: $(VIEWER_OUT)/viewer missing"; exit 1; }
+	@echo "  built: $(abspath $(VIEWER_OUT)/viewer)"
+	@if [ "$${VIEWER_RUN:-0}" = "1" ]; then exec $(VIEWER_OUT)/viewer; fi
 
 viewer-gold:
 	@command -v xvfb-run >/dev/null 2>&1 || { echo "  viewer-gold: missing xvfb-run"; exit 1; }
@@ -550,5 +539,5 @@ fmt:
 	@echo "  formatted src/*.loft"
 
 clean:
-	@rm -rf src/.loft .loft $(HTML) $(SHOT) /tmp/story_*.log
-	@echo "  cleaned: $(HTML) $(SHOT) caches"
+	@rm -rf src/.loft .loft/cache $(VIEWER_OUT) $(HTML) $(SHOT) /tmp/story_*.log
+	@echo "  cleaned: $(HTML) $(SHOT) $(VIEWER_OUT) caches"

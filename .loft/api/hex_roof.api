@@ -1,5 +1,5 @@
-# hex_roof 0.1.10 — public API surface
-# generated from /home/jurjens/.loft/registry/hex_roof-0.1.10
+# hex_roof 0.1.11 — public API surface
+# generated from /home/jurjens/.loft/registry/hex_roof-0.1.11
 # use it with: use hex_roof::*;
 
 ## src/hex_roof.loft
@@ -128,6 +128,13 @@ pub struct RoofFit {
 }
 
 // Least squares z = a*x + b*y + c.  Covers flat and every shed/mono-pitch.
+// 
+// The sums are taken about the footprint's own middle (the mean of its cells), and the
+// plane is carried back to the world's origin at the end.  Taken about the world's origin
+// they are sums of squares of the footprint's DISTANCE from it, and the determinants are
+// small differences of those: a `float` that is a single (a 32-bit program) had no digits
+// left for the plane 30 cells out — a perfect plane read a residual of 0.019 and
+// `roof_match` answered `ROOF_UNKNOWN` — and a double was down to 0.0001 at 1000 cells.
 pub fn roof_plane_fit(s: HexSet, f: Heights) -> RoofFit
 
 // Fit a ridge — the gable / hip profile `roof_ridge` draws — to the heights over these cells.

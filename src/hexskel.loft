@@ -206,11 +206,9 @@ pub fn skeleton_grow(t: Trees, i: integer, s: HexSet, lb: Labels,
   }
 
   for j in 0..sk.sk_n { sk.sk_load[j] = 1; }
-  j = sk.sk_n - 1;
-  while j > 0 {
+  for j in rev(1..sk.sk_n) {
     p = sk.sk_par[j] ?? -1;
     if p >= 0 { sk.sk_load[p] = (sk.sk_load[p] ?? 0) + (sk.sk_load[j] ?? 0); }
-    j = j - 1;
   }
   kc: vector<integer> = [];
   for j in 0..sk.sk_n { kc += [0]; }

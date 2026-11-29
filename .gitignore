@@ -8,6 +8,7 @@ native-auto/
 # generated game builds
 /story.html
 /story.png
+/build/viewer/
 
 # editor / OS noise
 *.swp

@@ -64,9 +64,9 @@ GATE_SLOW=$(mktemp)
 
 # ── WHICH TESTS COMPILE, AND WHY ONLY THESE ─────────────────────────────────
 #
-# `--native-release` runs 7-22x faster than `--interpret` but costs ~10 s of rustc
-# the first time a test's generated Rust changes. So the mode is a per-test choice,
-# not a gate-wide flag: compiling a 1 s test to save 0.8 s loses nine seconds, while
+# `--ship` runs 7-22x faster than `--interpret` (C -O3, reachable functions only)
+# while paying a C compile the first time a test's generated C changes. So the mode is a per-test choice,
+# not a gate-wide flag: compiling a 1 s test to save 0.8 s loses compile time, while
 # compiling questtest saves seventy-three.
 #
 # ⚠ The per-test table is NOT kept anywhere, on purpose — it would rot, and it is
@@ -88,7 +88,7 @@ GATE_SLOW=$(mktemp)
 # cold against 846 s interpreted. The cold penalty is real but small and it PARALLELISES:
 # the two runs above differ by 545 s of rustc CPU, which the 8-wide pool absorbed into 44 s
 # of wall clock. Where that rustc goes is not the tests — a cold run rebuilt 49 auto-native
-# cdylibs (700 MB) for the LIBRARIES, because `--native-release` emits only reachable
+# cdylibs (700 MB) for the LIBRARIES, because `--ship` emits only reachable
 # functions, so each consuming program gets its own pruned build of hex_way, hex_field and
 # the rest. That is per-consumer specialisation working as designed, not waste.
 #
@@ -153,8 +153,8 @@ if [ -n "${GATE_NO_NATIVE:-}" ]; then
   echo "  [mode] every test --interpret (GATE_NO_NATIVE=1)"
 else
   # shellcheck disable=SC2086  # word-splitting is how the list is counted
-  echo "  [mode] $(set -- $NATIVE_TESTS; echo $#) heavy tests run --native-release (·native rows); the rest --interpret."
-  echo "         First run after a kernel edit or a loft reinstall pays ~10 s rustc per affected row."
+  echo "  [mode] $(set -- $NATIVE_TESTS; echo $#) heavy tests run --ship (·native rows); the rest --interpret."
+  echo "         First run after a kernel edit or a loft reinstall pays a C compile per affected row."
 fi
 
 # ── HOW MANY AT ONCE, AND WHY THE ROWS STILL PRINT IN ORDER ─────────────────
@@ -246,7 +246,7 @@ run_one() {
   tag=
   if [ -z "${GATE_NO_NATIVE:-}" ]; then
     case " $NATIVE_TESTS " in
-      *" $stem "*) mode=--native-release; tag=' ·native' ;;
+      *" $stem "*) mode=--ship; tag=' ·native' ;;
     esac
   fi
   t0=$(date +%s%N)
@@ -314,10 +314,10 @@ drain() {
       printf '  FAIL %4d.%ds  %s%s — %s\n' "$((ms / 1000))" "$(( (ms % 1000) / 100 ))" "$name" "$tag" "$fail"
       echo "       ---- $log (tail, compiler noise stripped) ----"
       grep -vE '^advice|^note:|^warning|^ *[0-9]+ \||^ *\||^ *-->|^ *\^|^$' "$log" | tail -12 | sed 's/^/       /'
-      # ⚠ SAY WHOSE BUG IT MIGHT BE. This row ran through rustc, so a red here has two
+      # ⚠ SAY WHOSE BUG IT MIGHT BE. This row ran through the C backend, so a red here has two
       # possible authors; the one-line re-run separates them before anyone starts reading
       # crawler diffs for a fault that is in the native backend.
-      [ -z "$tag" ] || echo "       (ran --native-release; GATE_NO_NATIVE=1 make test re-runs it interpreted — green there = a loft codegen divergence, not our change)"
+      [ -z "$tag" ] || echo "       (ran --ship; GATE_NO_NATIVE=1 make test re-runs it interpreted — green there = a loft codegen divergence, not our change)"
       # ⚠ AND WHETHER IT MIGHT BE THE SCHEDULE. Parallel is new; a row that is red here
       # and green alone is the cdylib defect above, not a change to this test.
       [ "$GATE_JOBS" -eq 1 ] || echo "       (ran with GATE_JOBS=$GATE_JOBS; GATE_JOBS=1 make test re-runs the gate serially — green there = the cdylib concurrency defect, LOFT-HANDOFF)"
@@ -541,20 +541,21 @@ drain || GATE_RED=1
 # The games kernel (@PLN18 engine_host) lives in the sibling loft checkout — its
 # natives ride the installed binary, the lib surface rides ../loft/lib. Skip (not
 # fail) where the sibling is absent: the kernel dep is opt-in until registry-published.
-if [ -d ../loft/lib/engine_host ]; then
+LOFT_SIB="${LOFT_REPO:-../loft}"
+if [ -d "$LOFT_SIB/lib/engine_host" ]; then
   echo "  [kernel] engine_host consumable: natives + schema table (plan #6 K0) ..."
   # shellcheck disable=SC2086
   if [ -n "${GATE_VERBOSE:-}" ]; then
-    "$LOFT" --interpret $FLAGS --lib ../loft/lib/ src/kerneltest.loft | tee /tmp/story_kernel.log
+    "$LOFT" --interpret $FLAGS --lib "$LOFT_SIB/lib/" src/kerneltest.loft | tee /tmp/story_kernel.log
   else
-    "$LOFT" --interpret $FLAGS --lib ../loft/lib/ src/kerneltest.loft > /tmp/story_kernel.log 2>&1
+    "$LOFT" --interpret $FLAGS --lib "$LOFT_SIB/lib/" src/kerneltest.loft > /tmp/story_kernel.log 2>&1
   fi
   grep -q "KERNEL OK" /tmp/story_kernel.log || {
     echo "  FAIL  kernel (engine_host) — /tmp/story_kernel.log"
     grep -vE '^advice|^note:|^warning|^ *[0-9]+ \||^ *\||^ *-->|^ *\^|^$' /tmp/story_kernel.log | tail -12 | sed 's/^/       /'
     exit 1; }
 else
-  echo "  [kernel] SKIP — ../loft/lib not present (sibling-checkout dep, plans/6-games-kernel/)"
+  echo "  [kernel] SKIP — $LOFT_SIB/lib not present (sibling-checkout dep, plans/6-games-kernel/)"
 fi
 
 # ── WHERE THE MINUTES WENT ──────────────────────────────────────────────────

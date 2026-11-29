@@ -362,9 +362,18 @@ pub fn tile_at(s: Sim, q: integer, r: integer) -> integer {
   if q < s.qmin || r < s.rmin || q >= s.qmin + s.lw || r >= s.rmin + s.lh {
     return 1;
   }
-  tiles = s.tiles;
   ti = (r - s.rmin) * s.lw + (q - s.qmin);
-  if ti < len(tiles) { tiles[ti] } else { 1 }
+  if ti >= 0 && ti < len(s.tiles) { s.tiles[ti] ?? 1 } else { 1 }
+}
+
+pub fn sim_mob_valid(s: Sim, i: integer) -> boolean {
+  i >= 0 && i < len(s.enemies)
+}
+
+// Live place inside `s.enemies` (@PLN232, B-RefType-Return). Caller checks `sim_mob_valid`.
+// Field mutations write straight into `s.enemies[i]` without copying `Enemy` out and back.
+pub fn sim_mob_at(s: Sim, i: integer) -> &Enemy {
+  s.enemies[i]!
 }
 
 // How good a hex is as a gatherer's picking ground — lower is better, -1 = not one at all.
@@ -1325,9 +1334,8 @@ pub fn sim_anchor_kind(s: Sim) -> integer { s.anc_kind }
 pub fn sim_quest_poster(s: Sim) -> integer { s.q_poster }
 pub fn sim_quest_mage(s: Sim) -> integer { s.q_mage }
 pub fn sim_enemy_tags(s: Sim, i: integer) -> integer {
-  ev = s.enemies;
-  if i >= 0 && i < len(ev) { e = ev[i]; return e.tags; }
-  0
+  if !sim_mob_valid(s, i) { return 0; }
+  sim_mob_at(s, i).tags
 }
 pub fn sim_shrine_clear(s: &Sim) { s.shrine_ev = 0; }
 pub fn sim_shrine_apply(s: &Sim, kind: text, key: text) {
@@ -1805,24 +1813,21 @@ pub fn capped_dmg(base: integer, att_lvl: integer, def_lvl: integer) -> integer 
 
 // Player hits enemy `idx` for capped melee damage; on a kill, awards XP and drops loot.
 fn player_attack(s: &Sim, idx: integer) {
-  enemies = s.enemies;
-  if idx >= 0 && idx < len(enemies) {
-    e = enemies[idx];
-    if e.alive {
-      e.hp -= capped_dmg(s.wdam, s.player.clevel, e.mlvl);
-      gain = 0;
-      if e.hp <= 0 {
-        e.alive = false;
-        gain = e.xp * e.mlvl / s.player.clevel ?? 0;
-        if gain < 1 { gain = 1; }
-        drop_loot(s, e.cur_q, e.cur_r, e.mlvl);
-        sim_log(s, "You have slain the {e.name}.");
-        if (e.flags & MF_UNIQUE) != 0 { sim_on_unique_death(s, e.cur_q, e.cur_r, e.name); }
-        on_hostile_slain(s, e.role, e.tags, e.raid);
-      }
-      enemies[idx] = e;
-      if gain > 0 { sim_award_xp(s, gain); }
+  if !sim_mob_valid(s, idx) { return; }
+  e = sim_mob_at(s, idx);
+  if e.alive {
+    e.hp -= capped_dmg(s.wdam, s.player.clevel, e.mlvl);
+    gain = 0;
+    if e.hp <= 0 {
+      e.alive = false;
+      gain = e.xp * e.mlvl / s.player.clevel ?? 0;
+      if gain < 1 { gain = 1; }
+      drop_loot(s, e.cur_q, e.cur_r, e.mlvl);
+      sim_log(s, "You have slain the {e.name}.");
+      if (e.flags & MF_UNIQUE) != 0 { sim_on_unique_death(s, e.cur_q, e.cur_r, e.name); }
+      on_hostile_slain(s, e.role, e.tags, e.raid);
     }
+    if gain > 0 { sim_award_xp(s, gain); }
   }
 }
 
@@ -1868,9 +1873,8 @@ fn aim_target(s: Sim) -> integer {
 // `dam` is the spell's damage knob (its s_power). Returns 0 = nothing in sights, 3 = hit, 4 = slain.
 pub fn sim_bolt(s: &Sim, dam: integer) -> integer {
   target = aim_target(s);
-  if target < 0 { return 0; }
-  enemies = s.enemies;
-  e = enemies[target];
+  if !sim_mob_valid(s, target) { return 0; }
+  e = sim_mob_at(s, target);
   e.hp -= capped_dmg(dam, s.player.clevel, e.mlvl);
   ret = 3;
   gain = 0;
@@ -1886,7 +1890,6 @@ pub fn sim_bolt(s: &Sim, dam: integer) -> integer {
   } else {
     sim_log(s, "Your bolt strikes the {e.name}.");
   }
-  enemies[target] = e;
   if gain > 0 { sim_award_xp(s, gain); }
   ret
 }
@@ -1906,12 +1909,11 @@ pub fn sim_fire(s: &Sim) -> integer {
   }
   if ammo_slot < 0 { return 1; }
   target = aim_target(s);
-  if target < 0 { return 2; }
-  enemies = s.enemies;
+  if !sim_mob_valid(s, target) { return 2; }
+  e = sim_mob_at(s, target);
   ad = iv[ammo_slot] ?? -1;
   avg = item_dd(itbl, ad) * (item_ds(itbl, ad) + 1) / 2 ?? 0;
   base = avg * mult + sim_skill_shoot(s);
-  e = enemies[target];
   e.hp -= capped_dmg(base, s.player.clevel, e.mlvl);
   ret = 3;
   gain = 0;
@@ -1927,7 +1929,6 @@ pub fn sim_fire(s: &Sim) -> integer {
   } else {
     sim_log(s, "Your shot strikes the {e.name}.");
   }
-  enemies[target] = e;
   sim_consume_inv(s, ammo_slot);
   if gain > 0 { sim_award_xp(s, gain); }
   ret
@@ -2148,9 +2149,8 @@ pub fn sim_los_to(s: Sim, q: integer, r: integer) -> boolean {
 //   - the detect-monsters potion / telepathy (s.detect_t) feeds FEEL (through walls);
 //   - an awake monster's noise within HEAR_RADIUS feeds HEAR.
 pub fn sim_monster_sense(s: Sim, i: integer) -> integer {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return SENSE_NONE; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return SENSE_NONE; }
+  e = sim_mob_at(s, i);
   if !e.alive { return SENSE_NONE; }
   if sim_hex_state(s, e.cur_q, e.cur_r) == 2 { return SENSE_SEE; }   // in the player's lit FOV
   (pq, pr) = px_to_hex(s.px, s.py);
@@ -2165,31 +2165,25 @@ pub fn sim_monster_sense(s: Sim, i: integer) -> integer {
 // Make monster `i` self-luminous (MF_GLOW) — for glowing monster types, or a "faerie fire"
 // style effect that lights one up. Feeds sim_monster_sense's SEE-without-light channel.
 pub fn sim_make_glow(s: &Sim, i: integer) {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return; }
+  e = sim_mob_at(s, i);
   e.flags = e.flags | MF_GLOW;
-  enemies[i] = e;
 }
 
 // Give monster `i` a paralysing gaze (MF_GAZE) — a curse/hex effect, and the test hook for the gaze.
 pub fn sim_make_gaze(s: &Sim, i: integer) {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return; }
+  e = sim_mob_at(s, i);
   e.flags = e.flags | MF_GAZE;
-  enemies[i] = e;
 }
 
 // Give monster `i` a corroding touch (MF_CORRODE) — the acid-jelly blow, and the test hook
 // for it (the sibling of sim_make_gaze, and for the same reason: a special blow reachable
 // only by finding its one carrier at depth is one the gate cannot see both sides of).
 pub fn sim_make_corrode(s: &Sim, i: integer) {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return; }
+  e = sim_mob_at(s, i);
   e.flags = e.flags | MF_CORRODE;
-  enemies[i] = e;
 }
 
 // ── I-MEND: damage is an EVENT, and repair is its exact inverse (plan #17 `S6`) ──────────
@@ -4129,14 +4123,9 @@ pub fn sim_dead_indices(s: Sim) -> vector<integer> {
 }
 
 pub fn sim_apply_dead(s: &Sim, dead: vector<integer>) {
-  enemies = s.enemies;
   for k in 0..len(dead) {
     i = dead[k] ?? -1;
-    if i >= 0 && i < len(enemies) {
-      e = enemies[i];
-      e.alive = false;
-      enemies[i] = e;
-    }
+    if sim_mob_valid(s, i) { sim_mob_at(s, i).alive = false; }
   }
 }
 
@@ -4163,50 +4152,31 @@ pub fn sim_apply_stored_dead(s: &Sim, depth: integer) {
   dn = s.dd_n;
   c = dn[depth] ?? 0;
   di = s.dd_idx;
-  enemies = s.enemies;
   base = depth * MAX_SPAWNS;
   for k in 0..c {
     if (base + k) < len(di) {
       i = di[base + k] ?? -1;
-      if i >= 0 && i < len(enemies) {
-        e = enemies[i];
-        e.alive = false;
-        enemies[i] = e;
-      }
+      if sim_mob_valid(s, i) { sim_mob_at(s, i).alive = false; }
     }
   }
 }
 
 pub fn sim_enemy_alive(s: Sim, i: integer) -> boolean {
-  enemies = s.enemies;
-  alive = false;
-  if i < len(enemies) {
-    e = enemies[i];
-    alive = e.alive;
-  }
-  alive
+  if !sim_mob_valid(s, i) { return false; }
+  sim_mob_at(s, i).alive
 }
 
 pub fn sim_enemy_cur(s: Sim, i: integer) -> (integer, integer) {
-  enemies = s.enemies;
-  rq = 0;
-  rr = 0;
-  if i < len(enemies) {
-    e = enemies[i];
-    rq = e.cur_q;
-    rr = e.cur_r;
-  }
-  (rq, rr)
+  if !sim_mob_valid(s, i) { return (0, 0); }
+  e = sim_mob_at(s, i);
+  (e.cur_q, e.cur_r)
 }
 
 // The enemy's HEX, beside the float position the view draws with — a gate reasons in hexes.
 pub fn sim_enemy_hex(s: Sim, i: integer) -> (integer, integer) {
-  es = s.enemies;
-  if i < len(es) {
-    e = es[i];
-    if e != null { return (e.cur_q, e.cur_r); }
-  }
-  (0, 0)
+  if !sim_mob_valid(s, i) { return (0, 0); }
+  e = sim_mob_at(s, i);
+  (e.cur_q, e.cur_r)
 }
 
 // 0 = hostile, and everything else is a civilian trade (3 = guard, 9 = gatherer, …).
@@ -4432,57 +4402,42 @@ pub fn sim_dawn(s: &Sim) {
 // Set the bag, so a gate can put a gatherer on its return leg without simulating the days
 // it takes to walk there. Test-facing, like `sim_set_awake` beside it.
 pub fn sim_set_carry(s: &Sim, i: integer, v: integer) {
-  es = s.enemies;
-  if i < len(es) {
-    e = es[i];
-    if e != null { e.carry = v; }
-  }
+  if !sim_mob_valid(s, i) { return; }
+  sim_mob_at(s, i).carry = v;
 }
 
 // Smoothly-interpolated enemy world position (cur -> tgt by clock fraction).
 pub fn sim_enemy_pos(s: Sim, i: integer) -> (float, float) {
-  enemies = s.enemies;
-  ex = 0.0;
-  ey = 0.0;
-  if i < len(enemies) {
-    e = enemies[i];
-    (acx, acy) = hex_to_px(e.cur_q, e.cur_r);
-    (atx, aty) = hex_to_px(e.tgt_q, e.tgt_r);
-    f = sim_frac(s);   // the SAME span the clock uses (tick_span), clamped — never HEX_LEN
-    ex = acx + (atx - acx) * f;
-    ey = acy + (aty - acy) * f;
-  }
-  (ex, ey)
+  if !sim_mob_valid(s, i) { return (0.0, 0.0); }
+  e = sim_mob_at(s, i);
+  (acx, acy) = hex_to_px(e.cur_q, e.cur_r);
+  (atx, aty) = hex_to_px(e.tgt_q, e.tgt_r);
+  f = sim_frac(s);   // the SAME span the clock uses (tick_span), clamped — never HEX_LEN
+  (acx + (atx - acx) * f, acy + (aty - acy) * f)
 }
 
 // Set monster i's per-tick energy gain (ENERGY_STEP = normal pace; higher = faster, lower =
 // slower). The hook for the speed potion (slow others), a haste/slow-monster effect, and tests.
 pub fn sim_set_speed(s: &Sim, i: integer, gain: integer) {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return; }
-  e = enemies[i];
-  e.speed = gain;
-  enemies[i] = e;
+  if !sim_mob_valid(s, i) { return; }
+  sim_mob_at(s, i).speed = gain;
 }
 
 // Afflict monster i with a status (ST_SLOW/ST_STUN) for `turns` ticks. The stop tick is
 // PRE-CALCULATED (until = ticks + turns) and stored; the status then auto-expires when the
 // clock passes it — no per-tick countdown. The hook for spells / thrown potions / the speed potion.
 pub fn sim_afflict_enemy(s: &Sim, i: integer, kind: integer, turns: integer) {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return; }
+  e = sim_mob_at(s, i);
   until = s.ticks + turns;
   if kind == ST_SLOW { e.slow_until = until; }
   if kind == ST_STUN { e.stun_until = until; }
-  enemies[i] = e;
 }
 
 // Is monster i currently under status `kind`? (the clock has not yet passed the stored expiry)
 pub fn sim_enemy_afflicted(s: Sim, i: integer, kind: integer) -> boolean {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return false; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return false; }
+  e = sim_mob_at(s, i);
   if kind == ST_SLOW { return e.slow_until >= s.ticks; }
   if kind == ST_STUN { return e.stun_until >= s.ticks; }
   false
@@ -4490,18 +4445,14 @@ pub fn sim_enemy_afflicted(s: Sim, i: integer, kind: integer) -> boolean {
 
 // Wake or lull monster i (scripted ambush / sleep; tests).
 pub fn sim_set_awake(s: &Sim, i: integer, awake: boolean) {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return; }
-  e = enemies[i];
-  e.awake = awake;
-  enemies[i] = e;
+  if !sim_mob_valid(s, i) { return; }
+  sim_mob_at(s, i).awake = awake;
 }
 
 // Hex distance from the player to monster i (AI / perception / tests). -1 if no such monster.
 pub fn sim_enemy_dist(s: Sim, i: integer) -> integer {
-  enemies = s.enemies;
-  if i < 0 || i >= len(enemies) { return -1; }
-  e = enemies[i];
+  if !sim_mob_valid(s, i) { return -1; }
+  e = sim_mob_at(s, i);
   (pq, pr) = px_to_hex(s.px, s.py);
   hex_distance(pq, pr, e.cur_q, e.cur_r)
 }
@@ -4615,88 +4566,66 @@ pub fn sim_floor_cat(s: Sim, i: integer) -> integer {
 }
 
 pub fn sim_enemy_hp(s: Sim, i: integer) -> integer {
-  enemies = s.enemies;
-  v = 0;
-  if i < len(enemies) { e = enemies[i]; v = e.hp; }
-  v
+  if !sim_mob_valid(s, i) { return 0; }
+  sim_mob_at(s, i).hp
 }
 
 pub fn sim_enemy_maxhp(s: Sim, i: integer) -> integer {
-  enemies = s.enemies;
-  v = 1;
-  if i < len(enemies) { e = enemies[i]; v = e.maxhp; }
-  v
+  if !sim_mob_valid(s, i) { return 1; }
+  sim_mob_at(s, i).maxhp
 }
 
 // Enemy display colour (0..255), from its monster-DB definition.
 pub fn sim_enemy_color(s: Sim, i: integer) -> (integer, integer, integer) {
-  enemies = s.enemies;
-  ecr = 200;
-  ecg = 60;
-  ecb = 50;
-  if i < len(enemies) { e = enemies[i]; ecr = e.cr; ecg = e.cg; ecb = e.cb; }
-  (ecr, ecg, ecb)
+  if !sim_mob_valid(s, i) { return (200, 60, 50); }
+  e = sim_mob_at(s, i);
+  (e.cr, e.cg, e.cb)
 }
 
 // Is enemy i awake (has it perceived the player)?
 pub fn sim_enemy_awake(s: Sim, i: integer) -> boolean {
-  enemies = s.enemies;
-  a = false;
-  if i < len(enemies) { e = enemies[i]; a = e.awake; }
-  a
+  if !sim_mob_valid(s, i) { return false; }
+  sim_mob_at(s, i).awake
 }
 
 // Monster i's NATIVE dungeon depth (m_depth) — for the slice depth-pool guard + the bestiary UI.
 pub fn sim_enemy_mlvl(s: Sim, i: integer) -> integer {
-  enemies = s.enemies;
-  v = 0;
-  if i < len(enemies) { e = enemies[i]; v = e.mlvl; }
-  v
+  if !sim_mob_valid(s, i) { return 0; }
+  sim_mob_at(s, i).mlvl
 }
 
 // Enemy single-char map glyph (e.g. "r", "k", "o").
 pub fn sim_enemy_glyph(s: Sim, i: integer) -> text {
-  enemies = s.enemies;
-  g = "r";
-  if i < len(enemies) { e = enemies[i]; g = e.glyph ?? "r"; }
-  g
+  if !sim_mob_valid(s, i) { return "r"; }
+  sim_mob_at(s, i).glyph ?? "r"
 }
 
 // Enemy display name (for the message log).
 // Monster-def key of enemy `i` ("" out of range) — the view maps it to assets/sprites/<key>.png
 // (and <key>_gaze.png for an ACTION variant), falling back to the glyph when no sprite exists.
 pub fn sim_enemy_key(s: Sim, i: integer) -> text {
-  enemies = s.enemies;
-  k = "";
-  if i >= 0 && i < len(enemies) { e = enemies[i]; k = e.key; }
-  k
+  if !sim_mob_valid(s, i) { return ""; }
+  sim_mob_at(s, i).key
 }
 
 pub fn sim_enemy_name(s: Sim, i: integer) -> text {
-  enemies = s.enemies;
-  n = "";
-  if i >= 0 && i < len(enemies) { e = enemies[i]; n = e.name ?? ""; }
-  n
+  if !sim_mob_valid(s, i) { return ""; }
+  sim_mob_at(s, i).name ?? ""
 }
 
 // World-space angle the enemy faces: its current move (cur→tgt), or — when it
 // isn't moving — toward the player. Feeds the rotating sprite (the view snaps it
 // to the 12-direction model). Hex-locked, so a moving facing is one of 6 dirs.
 pub fn sim_enemy_facing(s: Sim, i: integer) -> float {
-  enemies = s.enemies;
-  a = PI / 2.0;
-  if i >= 0 && i < len(enemies) {
-    e = enemies[i];
-    if e.tgt_q != e.cur_q || e.tgt_r != e.cur_r {
-      (cx, cy) = hex_to_px(e.cur_q, e.cur_r);
-      (tx, ty) = hex_to_px(e.tgt_q, e.tgt_r);
-      a = atan2(ty - cy, tx - cx);
-    } else {
-      (ecx, ecy) = hex_to_px(e.cur_q, e.cur_r);
-      a = atan2(s.py - ecy, s.px - ecx);
-    }
+  if !sim_mob_valid(s, i) { return PI / 2.0; }
+  e = sim_mob_at(s, i);
+  if e.tgt_q != e.cur_q || e.tgt_r != e.cur_r {
+    (cx, cy) = hex_to_px(e.cur_q, e.cur_r);
+    (tx, ty) = hex_to_px(e.tgt_q, e.tgt_r);
+    return atan2(ty - cy, tx - cx);
   }
-  a
+  (ecx, ecy) = hex_to_px(e.cur_q, e.cur_r);
+  atan2(s.py - ecy, s.px - ecx)
 }
 
 // ── Construction ─────────────────────────────────────────────────────

@@ -714,6 +714,8 @@ act on; printing the fully-qualified names on both sides would make it self-expl
 
 ## G5 — assigning to an UNDECLARED struct field reports a type error on the RECEIVER
 
+**Status:** ✅ **FIXED upstream on loft 2026-12** — assigning to an undeclared field (`p.z = 3`) now reports `Unknown field P.z` directly instead of a receiver type-change error. Kept for the record.
+
 **Observed 2026-07-22, during the EdgeSet merge.** Writing to a field that does not exist on
 a struct does not say "no such field". It says the struct variable is changing type:
 
@@ -758,8 +760,9 @@ entry is worth more beside its siblings than in a list. They keep their place an
 | entry | issue | state |
 |---|---|---|
 | **H10** — auto-native cdylib fails to wire intermittently under concurrent `loft` | [loft#831](https://github.com/loft-lang/loft/issues/831) | ✅ fixed upstream 2026-08-10, confirmed back |
-| **H11** — a library package's public `fn` claims the consumer's variable namespace | [loft#852](https://github.com/loft-lang/loft/issues/852) | open — `needs-design` |
-| **H12** — vector-literal parsing is O(n²) in element count | [loft#854](https://github.com/loft-lang/loft/issues/854) | open |
+| **H11** — a library package's public `fn` claims the consumer's variable namespace | [loft#852](https://github.com/loft-lang/loft/issues/852) | ✅ closed upstream (2026-12) |
+| **H12** — vector-literal parsing is O(n²) in element count | [loft#854](https://github.com/loft-lang/loft/issues/854) | ✅ closed upstream (2026-12; `ortler.loft` parses in seconds) |
+| **H13** — loft-native 10–50× behind Rust on `drawing` routines | [loft#1426](https://github.com/loft-lang/loft/issues/1426) | ✅ closed upstream (2026-12; 1.5–2.0× Rust under `--ship`) |
 
 ---
 
@@ -1381,8 +1384,7 @@ for functions, the collision would not exist.
 
 ## H12 — vector-literal parsing is O(n²) in element count: a generated 86 400-element literal takes >13 min at 99 % CPU
 
-**Status:** ✅ **FILED as [loft#854](https://github.com/loft-lang/loft/issues/854)** (2026-08-11,
-`bug` · `sev:medium` · `wa:partial` · `area:parser` · `both-backends`) · **Repo:** `loft-lang/loft`
+**Status:** ✅ **CLOSED upstream — [loft#854](https://github.com/loft-lang/loft/issues/854)** (verified on loft 2026-12: `src/regions/ortler.loft` parses in seconds) · **Repo:** `loft-lang/loft`
 
 **Found 2026-08-11** on toolchain 2026.8.0, by compile-checking every `.loft` in the tree.
 
@@ -1419,10 +1421,7 @@ file does compile if you wait.
 
 ## H13 — loft-native runs 10–50× behind plain Rust on the drawing library's routines
 
-**Status:** ✅ **FILED 2026-09-07 as [loft#1426](https://github.com/loft-lang/loft/issues/1426)**,
-with the measured attribution and the plan's details (mechanisms M1–M4, phases P0–P5) for a
-loft agent to open as a plan. Not a crawler bug; not a library bug either — the hashes agree
-across the interpreter, the native build and the Rust reference, so the algorithm is one.
+**Status:** ✅ **CLOSED upstream — [loft#1426](https://github.com/loft-lang/loft/issues/1426)** (verified on loft 2026-12: `drawing` sprite/text blits now run within 1.5–2.0× of the Rust reference under `--ship`). Kept for the record.
 **Labels:** `performance`, `area:native`, `area:codegen`, `hit-by:crawler`
 
 ### Summary

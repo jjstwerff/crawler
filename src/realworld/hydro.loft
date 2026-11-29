@@ -30,11 +30,10 @@ pub struct Hydro {
 
 // ── parallel-vector min-heap on (key=filled_height, val=cell_index) ──────
 //
-// Why parallel vectors of integer instead of a vector<HeapEntry>: loft#338's
-// "swap struct elements of a vector via a temp DUPLICATES one of them"
-// applies to struct elements. Plain integers in vector slots copy by value
-// and swap correctly. So we keep two parallel integer vectors and swap
-// matched pairs whenever the heap reshapes itself.
+// Why parallel vectors of integer instead of a vector<HeapEntry>: in loft
+// (@C86, B-View), a struct-element bind is a live view of its slot, so swapping
+// struct elements via a temp duplicates one record (`loft#338`, closed by design).
+// Plain integers copy by value and swap directly with zero store indirection.
 //
 // Pre-allocate to capacity (== number of cells); a size counter tracks the
 // active heap. Avoids any vector growth or removal during the inner loop.

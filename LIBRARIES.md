@@ -19,7 +19,7 @@ flight), and `loft api --registry` / `.loft/api/_available.api` (the live catalo
 Found one? Declare it in `loft.toml`, compile once, check `loft.lock` names it, and
 `make apidoc` — then it is in here.
 
-## `graphics` 0.13.3
+## `graphics` 0.14.5
 
 ```
 const BLEND_DST_ALPHA = 4;
@@ -104,108 +104,112 @@ const MOD_CTRL = 2;
 const MOD_SHIFT = 1;
 const MOD_SUPER = 8;
 fn ascent(self: const Font, size: float) -> float
-fn attach(self: const Framebuffer, t: const Texture)
-fn bind(self: const Texture, unit: integer)
-fn blend(dst: integer, src: integer) -> integer
-fn blend_pixel(self: Canvas, bx: integer, by: integer, color: integer)
-fn blend(self: const Window, src: integer, dst: integer)
-fn canvas(cw: integer, ch: integer, fill_color: integer) -> Canvas
-fn capture(self: const Window) -> Canvas
-fn clear(self: Canvas, color: integer)
-fn clear(self: const Window, color: integer)
+fn backend(self: const Window) -> text
+fn blend(dst: i64, src: i64) -> i64
+fn blend_pixel(self: Canvas, bx: integer, by: integer, color: i64)
+fn blend(self: Window, src: integer, dst: integer)
+fn canvas(cw: integer, ch: integer, fill_color: i64) -> Canvas
+fn capture(self: Window) -> Canvas
+fn clear(self: Canvas, color: i64)
+fn clear(self: Window, color: i64)
 fn close(self: Window)
-fn color_a(color: integer) -> integer
-fn color_b(color: integer) -> integer
-fn color_g(color: integer) -> integer
-fn color_r(color: integer) -> integer
+fn color_a(color: i64) -> integer
+fn color_b(color: i64) -> integer
+fn color_g(color: i64) -> integer
+fn color_r(color: i64) -> integer
 fn count(self: const GroupMeshes) -> integer
-fn cull(self: const Window, face: integer)
-fn depth_texture(self: const Window, width: integer, height: integer) -> Texture
-fn depth_write(self: const Window, on: boolean)
-fn disable(self: const Window, cap: integer)
-fn draw_aa_line(self: Canvas, ax0: integer, ay0: integer, ax1: integer, ay1: integer, color: integer)
-fn draw_all(self: const GroupMeshes, shader: const Shader)
-fn draw_bezier(self: Canvas, bx0: integer, by0: integer, bx1: integer, by1: integer, bx2: integer, by2: integer, bx3: integer, by3: integer, color: integer)
-fn draw_circle(self: Canvas, ccx: integer, ccy: integer, radius: integer, color: integer)
-fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery: integer, color: integer)
-fn draw_indexed(self: const GpuMesh, shader: const Shader, mode: integer)
-fn draw_instanced(self: const GpuMesh, shader: const Shader, count: integer)
-fn draw_line(self: Canvas, lx0: integer, ly0: integer, lx1: integer, ly1: integer, color: integer)
-fn draw_mode(self: const GpuMesh, shader: const Shader, mode: integer)
-fn draw_rect(self: Canvas, drx: integer, dry: integer, drw: integer, drh: integer, color: integer)
-fn draw(self: const GpuMesh, shader: const Shader)
-fn draw(self: const Sprites, mvp: const vector<float>, index: integer)
+fn cull(self: Window, face: integer)
+fn depth_framebuffer(self: Window, depth: const Texture) -> Framebuffer
+fn depth_texture(self: Window, width: integer, height: integer) -> Texture
+fn depth_write(self: Window, on: boolean)
+fn disable(self: Window, cap: integer)
+fn draw_aa_line(self: Canvas, ax0: integer, ay0: integer, ax1: integer, ay1: integer, color: i64)
+fn draw_all(self: const GroupMeshes, w: Window, shader: Shader)
+fn draw_bezier(self: Canvas, bx0: integer, by0: integer, bx1: integer, by1: integer, bx2: integer, by2: integer, bx3: integer, by3: integer, color: i64)
+fn draw_circle(self: Canvas, ccx: integer, ccy: integer, radius: integer, color: i64)
+fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery: integer, color: i64)
+fn draw_indexed(self: const GpuMesh, w: Window, shader: Shader, mode: integer, t0: const Texture? = null, t1: const Texture? = null)
+fn draw_instanced(
+fn draw_line(self: Canvas, lx0: integer, ly0: integer, lx1: integer, ly1: integer, color: i64)
+fn draw_mode(self: const GpuMesh, w: Window, shader: Shader, mode: integer, t0: const Texture? = null, t1: const Texture? = null)
+fn draw_rect(self: Canvas, drx: integer, dry: integer, drw: integer, drh: integer, color: i64)
+fn draw(self: const GpuMesh, w: Window, shader: Shader, t0: const Texture? = null, t1: const Texture? = null)
+fn draw(self: Sprites, w: Window, mvp: const vector<float>, index: integer)
 fn draw_text(
 fn enabled(self: const Window, cap: integer) -> boolean
-fn enable(self: const Window, cap: integer)
-fn events(self: const Window) -> vector<Event>
-fn fill_circle(self: Canvas, fcx: integer, fcy: integer, radius: integer, color: integer)
-fn fill_ellipse(self: Canvas, fex: integer, fey: integer, ferx: integer, fery: integer, color: integer)
-fn fill_polygon(self: Canvas, pts: const vector<Coord>, color: integer)
-fn fill_rect(self: Canvas, rx: integer, ry: integer, rw: integer, rh: integer, color: integer)
-fn fill_triangle(self: Canvas, tx0: integer, ty0: integer, tx1: integer, ty1: integer, tx2: integer, ty2: integer, color: integer)
+fn enable(self: Window, cap: integer)
+fn events(self: Window) -> vector<Event>
+fn fill_circle(self: Canvas, fcx: integer, fcy: integer, radius: integer, color: i64)
+fn fill_ellipse(self: Canvas, fex: integer, fey: integer, ferx: integer, fery: integer, color: i64)
+fn fill_polygon(self: Canvas, pts: const vector<Coord>, color: i64)
+fn fill_rect(self: Canvas, rx: integer, ry: integer, rw: integer, rh: integer, color: i64)
+fn fill_triangle(self: Canvas, tx0: integer, ty0: integer, tx1: integer, ty1: integer, tx2: integer, ty2: integer, color: i64)
 fn filter(self: const Texture, nearest: boolean)
-fn finish(self: const Window)
-fn framebuffer(self: const Window) -> Framebuffer
-fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> integer
+fn framebuffer(self: Window, colour: const Texture) -> Framebuffer
+fn framebuffer_with_depth(self: Window, colour: const Texture, depth: const Texture) -> Framebuffer
+fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> i64
 fn group_meshes(stride: integer, mode: integer) -> GroupMeshes
-fn has(self: const GroupMeshes, gk: integer) -> boolean
+fn has(self: const GroupMeshes, gk: i64) -> boolean
 fn height(self: const Texture) -> integer
 fn height(self: const Window) -> integer
-fn hline(self: Canvas, hx0: integer, hx1: integer, hy: integer, color: integer)
-fn image(self: const Painter, t: const Texture, x: float, y: float, w: float, h: float)
-fn indices(self: const GpuMesh, list: const vector<integer>)
-fn instance_attrib(
-fn instances(self: const Window, data: const vector<single>) -> InstanceBuffer
+fn hline(self: Canvas, hx0: integer, hx1: integer, hy: integer, color: i64)
+fn image(self: Painter, w: Window, t: const Texture, x: float, y: float, wide: float, high: float)
+fn indices(self: GpuMesh, w: Window, list: const vector<integer>)
+fn instance_attrib(self: GpuMesh, location: integer, components: integer, offset: integer)
+fn instances(self: Window, data: const vector<single>) -> InstanceBuffer
 fn key_down(self: const Window, key: integer) -> boolean
 fn line_height(self: const Font, size: float) -> integer
-fn line_width(self: const Window, width: float)
 fn load_font(path: text) -> Font?
-fn load_texture(self: const Window, path: text) -> Texture?
+fn load_texture(self: Window, path: text) -> Texture?
 fn measure(self: const Font, content: text, size: float) -> float
 fn mipmaps(self: const Texture)
 fn mouse_buttons(self: const Window) -> integer
 fn mouse_x(self: const Window) -> float
 fn mouse_y(self: const Window) -> float
+fn open_fullscreen_native(title: text) -> Window?
 fn open_fullscreen(title: text) -> Window?
+fn open_window_native(width: integer, height: integer, title: text) -> Window?
+fn open_window_on(table: i64, width: integer, height: integer, title: text) -> Window?
 fn open_window(width: integer, height: integer, title: text) -> Window?
-fn painter(self: const Window) -> Painter?
-fn point_size(self: const Window, size: float)
-fn poll(self: const Window) -> boolean
+fn painter(self: Window) -> Painter?
+fn poll(self: Window) -> boolean
 fn put(self: const Texture, x: integer, y: integer, image: const Canvas)
-fn quad(self: const Window) -> GpuMesh
+fn quad(self: Window) -> GpuMesh
 fn rasterize(self: const Font, c: character, size: float) -> Glyph
 fn rasterize_text(self: const Font, content: text, size: float) -> Glyph
 fn rect(
-fn render_to(self: const Window, target: const Framebuffer)
-fn render_to_window(self: const Window)
+fn refusals(self: const Window) -> vector<text>
+fn render_to(self: Window, target: const Framebuffer)
+fn render_to_window(self: Window)
 fn resize_bicubic(self: const Canvas, ow: integer, oh: integer) -> Canvas
 fn resize_lanczos(self: const Canvas, ow: integer, oh: integer) -> Canvas
 fn resize(self: Painter, width: integer, height: integer)
-fn rgba(cr: integer, cg: integer, cb: integer, ca: integer) -> integer
-fn rgb(cr: integer, cg: integer, cb: integer) -> integer
+fn rewritten(vertex: text, fragment: text) -> vector<text>
+fn rgba(cr: integer, cg: integer, cb: integer, ca: integer) -> i64
+fn rgb(cr: integer, cg: integer, cb: integer) -> i64
 fn save_png(self: const Canvas, path: text) -> boolean
-fn scissor(self: const Window, x: integer, y: integer, width: integer, height: integer)
-fn set_float(self: const Shader, name: text, v: float)
-fn set_int(self: const Shader, name: text, v: integer)
-fn set_mat4(self: const Shader, name: text, m: const vector<float>)
-fn set_pixel(self: Canvas, sx: integer, sy: integer, color: integer)
-fn set_vec2(self: const Shader, name: text, x: float, y: float)
-fn set_vec3(self: const Shader, name: text, x: float, y: float, z: float)
-fn set_vec4(self: const Shader, name: text, x: float, y: float, z: float, w: float)
-fn shader(self: const Window, vertex: text, fragment: text) -> Shader?
+fn scissor(self: Window, x: integer, y: integer, width: integer, height: integer)
+fn set_float(self: Shader, name: text, v: float)
+fn set_int(self: Shader, name: text, v: integer)
+fn set_mat4(self: Shader, name: text, m: const vector<float>)
+fn set_pixel(self: Canvas, sx: integer, sy: integer, color: i64)
+fn set_vec2(self: Shader, name: text, x: float, y: float)
+fn set_vec3(self: Shader, name: text, x: float, y: float, z: float)
+fn set_vec4(self: Shader, name: text, x: float, y: float, z: float, w: float)
+fn shader_of(self: Window, vertex: text, fragment: text, sources: const vector<gpu::Source>) -> Shader?
+fn shader(self: Window, vertex: text, fragment: text) -> Shader?
 fn sprite(
-fn sprites(self: const Window, atlas: const Canvas, cols: integer, rows: integer) -> Sprites?
-fn swap(self: const Window)
-fn text_texture(self: const Window, font: const Font, content: text, size: float, color: integer) -> Texture
-fn texture_from(self: const Window, image: const Canvas) -> Texture
-fn texture(self: const Window, width: integer, height: integer) -> Texture
-fn update(self: const GpuMesh, data: const vector<single>)
-fn update(self: const InstanceBuffer, data: const vector<single>)
-fn upload(self: const Window, data: const vector<single>, stride: integer) -> GpuMesh
+fn sprites(self: Window, atlas: const Canvas, cols: integer, rows: integer) -> Sprites?
+fn swap(self: Window)
+fn text_texture(self: Window, font: const Font, content: text, size: float, color: i64) -> Texture
+fn texture_from(self: Window, image: const Canvas) -> Texture
+fn texture(self: Window, width: integer, height: integer) -> Texture
+fn update(self: GpuMesh, data: const vector<single>)
+fn update(self: InstanceBuffer, data: const vector<single>)
+fn upload(self: Window, data: const vector<single>, stride: integer) -> GpuMesh
 fn upsert(
-fn viewport(self: const Window, x: integer, y: integer, width: integer, height: integer)
-fn vline(self: Canvas, vx: integer, vy0: integer, vy1: integer, color: integer)
+fn viewport(self: Window, x: integer, y: integer, width: integer, height: integer)
+fn vline(self: Canvas, vx: integer, vy0: integer, vy1: integer, color: i64)
 fn width(self: const Texture) -> integer
 fn width(self: const Window) -> integer
 struct Canvas
@@ -223,7 +227,76 @@ struct Texture
 struct Window
 ```
 
-## `hex_grid` 0.1.4
+## `drawing` 0.5.4
+
+```
+const DEFAULT_INK_B = 36;
+const DEFAULT_INK_G = 32;
+const DEFAULT_INK_R = 38;
+const DEFAULT_TOL = 0.02;
+const PI = 3.141592653589793;
+const SUPERSAMPLE = 3;
+fn at(s: text, i: integer) -> integer
+fn circle_pts(cx: float, cy: float, r: float, n: integer, flat: float,
+fn composite_layer(cv: graphics::Canvas, lay: const Layer)
+fn eval_check(sk: const Sketch, raw: text) -> Check
+fn eval_checks(sk: const Sketch) -> vector<Check>
+fn fill_poly(cv: graphics::Canvas, pts: const vector<Pt>, ink: i64)
+fn find_option(s: text, key: text) -> Scan
+fn find_word_from(s: text, word: text, start: integer) -> Scan
+fn fronds(x1: float, y1: float, x2: float, y2: float, sp: const FrondSpec,
+fn grey(gl: float) -> i64
+fn hair_brush(bw: integer, bh: integer, seed: integer, gap: float) -> vector<u32>
+fn hash01(hseed: integer, hidx: integer, hsalt: integer) -> float
+fn is_digit(b: integer) -> boolean
+fn is_space_byte(b: integer) -> boolean
+fn is_word_byte(b: integer) -> boolean
+fn load_brush(path: text, bname: text, period: float) -> Brush
+fn lock_layer(xs: const vector<float>, ys: const vector<float>, cw: integer, ch: integer,
+fn lower_byte(b: integer) -> integer
+fn lowfreq(lseed: integer, lu: float) -> float
+fn matches_at(s: text, i: integer, word: text) -> boolean
+fn metric_report(sk: const Sketch, results: const vector<Check>) -> text
+fn parse_scene_at(src: text, base: text) -> Sketch
+fn parse_scene(src: text) -> Sketch
+fn pt(px: float, py: float) -> Pt
+fn read_number(s: text, i: integer) -> Scan
+fn read_points(s: text) -> PointList
+fn read_uint(s: text, i: integer) -> Scan
+fn read_unsigned(s: text, i: integer) -> Scan
+fn render_file(src: text, out: text) -> Sketch
+fn render(sc: const Sketch) -> graphics::Canvas
+fn round_down(rd_v: float) -> integer
+fn round_up(ru_v: float) -> integer
+fn scaled(st: const LockStyle, k: float) -> LockStyle
+fn scan_fail() -> Scan
+fn scene_ok(sk: const Sketch, results: const vector<Check>) -> boolean
+fn seed_hash(hseed: integer, hidx: integer, hsalt: integer) -> float
+fn seed_wave(lseed: integer, lu: float) -> float
+fn skip_space(s: text, i: integer) -> integer
+fn smooth_applies(pts: const vector<raster::Pt>, flags: const vector<boolean>) -> boolean
+fn smooth_pts(pts: const vector<raster::Pt>, flags: const vector<boolean>,
+fn smooth_vals(vals: const vector<float>, closed: boolean) -> vector<float>
+fn thin_line(cv: graphics::Canvas, pts: const vector<Pt>, ink: i64)
+fn wide_line(cv: graphics::Canvas, wx0: float, wy0: float, wx1: float, wy1: float,
+fn word_boundary(s: text, i: integer) -> boolean
+struct Brush
+struct Check
+struct Elem
+struct Frond
+struct FrondSpec
+struct Landmark
+struct Layer
+struct LockStyle
+struct Op
+struct Paint
+struct PointList
+struct Pt
+struct Scan
+struct Sketch
+```
+
+## `hex_grid` 0.1.5
 
 ```
 const GRID_LEN  = 1.0;   // distance between adjacent cells = the distance-clock unit
@@ -252,7 +325,7 @@ fn px_to_cell(x: float, y: float) -> (integer, integer)
 fn px_to_hex(x: float, y: float) -> (integer, integer)
 ```
 
-## `hex_terrain` 0.1.8
+## `hex_terrain` 0.1.9
 
 ```
 fn terrain_blend_h(t: Terrain, p: TerrainParams, x: float, y: float) -> float
@@ -283,7 +356,7 @@ struct TerrainSurf
 struct TerrainType
 ```
 
-## `random` 0.5.2
+## `random` 0.5.3
 
 ```
 fn bits31(self: Rand32) -> i32
@@ -306,14 +379,14 @@ struct Rand32
 struct RandStream
 ```
 
-## `glb` 0.1.8
+## `glb` 0.1.9
 
 ```
 fn save_glb(m: Mesh, path: text)
 fn save_scene_glb(sc: Scene, path: text)
 ```
 
-## `hex_field` 0.1.11
+## `hex_field` 0.1.12
 
 ```
 const EDGE_MAT_MAX = 255;
@@ -434,7 +507,7 @@ struct Stencil
 struct VecMap
 ```
 
-## `hex_edge` 0.2.7
+## `hex_edge` 0.2.8
 
 ```
 const FEAT_DOOR     = 1;
@@ -489,7 +562,7 @@ struct Materials
 struct Surfaces
 ```
 
-## `hex_way` 0.1.7
+## `hex_way` 0.1.8
 
 ```
 const WAY_ARC      = 2;
@@ -517,7 +590,7 @@ fn way_surfaces(t: Track, sf: Surfaces) -> integer
 struct Track
 ```
 
-## `hex_roof` 0.1.10
+## `hex_roof` 0.1.11
 
 ```
 const ROOF_CONE    = 2;

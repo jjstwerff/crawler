@@ -14,25 +14,22 @@ tic-tac-toe `@PLN39`) — crawler is a separate repo with its own `plans/`. Only
 crawler in its body (asset paths). Plan migration is `@PLN27`; if crawler is ever tracked centrally
 it lands as a `[audience]`/`[game]` issue there.
 
-## The live blocker — `@PLN26` (native C-ABI linking)
+## Cleared in 2026-12 — `@PLN26` & C `--ship` (`make viewer-release` unblocked)
 
-**[#26 — Native C-ABI linking across all link paths (retire the rlib/SVH collision everywhere)](https://github.com/loft-lang/plans/issues/26)** · `subject:loft` · *closed state, but `status:active` — the
-executable path ships; library-cdylib path is an open residual gap.*
+**[#26 — Native C-ABI linking across all link paths (retire the rlib/SVH collision everywhere)](https://github.com/loft-lang/plans/issues/26)** · `subject:loft` · *resolved on loft 2026-12 (`--ship` C backend).*
 
-This is the upstream plan behind **`make viewer-release` not going native**. Its invariant — *a
-native consumer never pulls a `#native` package's Rust crate graph into its own rustc link; every
-path binds the package cdylib by C-ABI* — is shipped for the native **executable** backend, but the
-issue explicitly lists the **library-cdylib path (the viewer/graphics consumer) as still on the
-rlib → the `StableCrateId`/SVH collision is NOT fixed there.** That is exactly crawler's case:
+On loft 2026-12, `--native` and `--ship` compile through C (`cc -O3` for `--ship`) and bind native
+packages by C-ABI, retiring the rustc rlib graph and `E0514` version-matching requirement altogether:
 
-| crawler-filed bug | what it is | `@PLN26` relation |
+| crawler-filed bug | what it was | 2026-12 state |
 |---|---|---|
-| [loft#396](https://github.com/loft-lang/loft/issues/396) | registry `graphics` `#native` not registered for `--native` → P269 | the consumer link-path gap |
-| [loft#274](https://github.com/loft-lang/loft/issues/274) | `cfg_if` SVH `StableCrateId` collision at link | the rlib-collision class `@PLN26` retires |
+| [loft#396](https://github.com/loft-lang/loft/issues/396) | registry `graphics` `#native` not registered for `--native` → P269 | ✅ closed — C `--ship` links registry `graphics` directly |
+| [loft#274](https://github.com/loft-lang/loft/issues/274) | `cfg_if` SVH `StableCrateId` collision at link | ✅ closed — rustc rlib link path retired |
+| [loft#352](https://github.com/loft-lang/loft/issues/352) | `engine_host` local hot-swap handover | ✅ closed — works on the C backend |
 | [loft#398](https://github.com/loft-lang/loft/issues/398) | `make install` leaves a binary↔stdlib/cdylib desync | adjacent (native install robustness) |
 
-When `@PLN26` closes the library-cdylib path (or `@PLN21`'s prebuilt cdylibs ship), crawler's
-`make viewer-release` goes native (~22×) with no crawler change. Track: [s5-viewer-smooth.md](plans/2-chunked-lod-world/s5-viewer-smooth.md)
+`make viewer-release` now builds a standalone C-compiled binary (`build/viewer/viewer`, baking all
+9×2 Ortler 18-tri chunks in ~39 ms vs ~420 ms interpreted). Track: [s5-viewer-smooth.md](plans/2-chunked-lod-world/s5-viewer-smooth.md)
 V0/V4/V5; [FILING.md](FILING.md).
 
 ## Direct dependencies (crawler runs on these today)
