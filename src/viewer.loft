@@ -332,8 +332,8 @@ fn build_mvp_fly(fc: FlyCam, aspect: float) -> math::Mat4 {
   // right = normalize(forward x worldUp);  worldUp = (0,1,0) -> (-fz, 0, fx)
   rxl = sqrt(fz * fz + fx * fx) ?? 0.0;
   if rxl < 0.0001 { rxl = 0.0001; }
-  rx = (0.0 - fz) / rxl;
-  rz = fx / rxl;
+  rx = ((0.0 - fz) / rxl) ?? 0.0;
+  rz = (fx / rxl) ?? 0.0;
   // level up = right x forward  (orthonormal, no bank)
   ux = 0.0 * fz - rz * fy;
   uy = rz * fx - rx * fz;
@@ -682,8 +682,8 @@ fn main() {
       (fwx, fwy, fwz) = fly_forward(flycam);
       rxl = sqrt(fwz * fwz + fwx * fwx) ?? 0.0;
       if rxl < 0.0001 { rxl = 0.0001; }
-      rgx = (0.0 - fwz) / rxl;
-      rgz = fwx / rxl;
+      rgx = ((0.0 - fwz) / rxl) ?? 0.0;
+      rgz = (fwx / rxl) ?? 0.0;
       if win.key_down(KEY_W) {
         flycam.ex = flycam.ex + fwx * step;
         flycam.ey = flycam.ey + fwy * step;

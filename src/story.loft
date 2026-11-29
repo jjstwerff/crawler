@@ -172,8 +172,8 @@ fn game_tick(w: GameWorld) {
   if w.win.key_down(KEY_N) {
     println("story: next world — re-scanning bundles ...");
     // K5 "next world": re-scan the bundle manifests (drop-ins get wired), leave
-    // the new seed for the relaunch, and stop — make play's loop restarts us;
-    // the boot re-parse IS the swap (loft#352 tracks the true in-process swap).
+    // the new seed for the relaunch, and stop — make play's loop restarts us
+    // (`engine_host` in-process hot-swap also works on C now; loft#352 closed).
     msg = regen_bundles();
     if len(msg) > 0 { println(msg); }
     root = env_variable("PWD") ?? ".";

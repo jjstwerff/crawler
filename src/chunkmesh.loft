@@ -26,10 +26,8 @@ fn kind_rgb(k: integer) -> (float, float, float) {
   (0.55, 0.55, 0.55)
 }
 
-// the heightfield vertex buffer for a detail chunk (+ its E / S / SE neighbours for the shared
-// edges). 33x33 vertices, row-major (j*33+i), stride MESH_STRIDE.
-pub fn chunk_mesh(ch: DetailChunk, ch_e: DetailChunk, ch_s: DetailChunk,
-                  ch_se: DetailChunk) -> vector<float> {
+fn chunk_mesh_grid(ch: DetailChunk, ch_e: DetailChunk, ch_s: DetailChunk,
+                   ch_se: DetailChunk, overworld: boolean) -> vector<float> {
   v: vector<float> = [];
   for j in 0..33 {
     for i in 0..33 {
@@ -37,50 +35,40 @@ pub fn chunk_mesh(ch: DetailChunk, ch_e: DetailChunk, ch_s: DetailChunk,
       if i == 32 && j < 32 { src = ch_e; }
       if j == 32 && i < 32 { src = ch_s; }
       if i == 32 && j == 32 { src = ch_se; }
-      ci = i;
-      if i == 32 { ci = 0; }
-      cj = j;
-      if j == 32 { cj = 0; }
+      ci = if i == 32 { 0 } else { i };
+      cj = if j == 32 { 0 } else { j };
       idx = dk_cell_idx(ci, cj);
       h = chunk_height(src, idx);
       (r, g, b) = kind_rgb(chunk_kind(src, idx));
       gx = ch.dk_cx * CHUNK + i;
       gz = ch.dk_cz * CHUNK + j;
-      x = ((gx as float) + 0.5) * DETAIL_CELL_M;
-      z = ((gz as float) + 0.5) * DETAIL_CELL_M;
-      v += [x, h, z, r, g, b];
+      if overworld {
+        (wx, wz) = overworld_center(gx, gz);
+        v += [wx, h, wz, r, g, b];
+      } else {
+        x = ((gx as float) + 0.5) * DETAIL_CELL_M;
+        z = ((gz as float) + 0.5) * DETAIL_CELL_M;
+        v += [x, h, z, r, g, b];
+      }
     }
   }
   v
 }
 
+// the heightfield vertex buffer for a detail chunk (+ its E / S / SE neighbours for the shared
+// edges). 33x33 vertices, row-major (j*33+i), stride MESH_STRIDE.
+pub fn chunk_mesh(ch: DetailChunk, ch_e: DetailChunk, ch_s: DetailChunk,
+                  ch_se: DetailChunk) -> vector<float> {
+  chunk_mesh_grid(ch, ch_e, ch_s, ch_se, false)
+}
+
 // the OVERWORLD-tier mesh (@PLN2 S5d): same 33x33 grid + shared-edge rule as chunk_mesh, but each
 // cell is a 1.5 km HEX, so the vertex world (x,z) comes from overworld_center(hex) — the coarse
 // LOD. Same field as the detail tier (both via ov_sample) -> heights agree at hex centres (I-LOD,
-// no pop on the tier switch). Not a wrapper around chunk_mesh (the spacing differs; loft#339).
+// no pop on the tier switch).
 pub fn chunk_mesh_ov(ch: DetailChunk, ch_e: DetailChunk, ch_s: DetailChunk,
                      ch_se: DetailChunk) -> vector<float> {
-  v: vector<float> = [];
-  for j in 0..33 {
-    for i in 0..33 {
-      src = ch;
-      if i == 32 && j < 32 { src = ch_e; }
-      if j == 32 && i < 32 { src = ch_s; }
-      if i == 32 && j == 32 { src = ch_se; }
-      ci = i;
-      if i == 32 { ci = 0; }
-      cj = j;
-      if j == 32 { cj = 0; }
-      idx = dk_cell_idx(ci, cj);
-      h = chunk_height(src, idx);
-      (r, g, b) = kind_rgb(chunk_kind(src, idx));
-      gx = ch.dk_cx * CHUNK + i;
-      gz = ch.dk_cz * CHUNK + j;
-      (wx, wz) = overworld_center(gx, gz);
-      v += [wx, h, wz, r, g, b];
-    }
-  }
-  v
+  chunk_mesh_grid(ch, ch_e, ch_s, ch_se, true)
 }
 
 // triangles in the 33x33 grid (two per cell quad)

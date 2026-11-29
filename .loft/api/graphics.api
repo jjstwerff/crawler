@@ -1,5 +1,5 @@
-# graphics 0.14.0 — public API surface
-# generated from /home/jurjens/.loft/registry/graphics-0.14.0
+# graphics 0.14.5 — public API surface
+# generated from /home/jurjens/.loft/registry/graphics-0.14.5
 # use it with: use graphics::*;
 
 ## src/graphics.loft
@@ -11,27 +11,27 @@
 // out-of-range argument wraps rather than saturating or being refused.
 // Example: @GFX-001 — the alpha byte is the one a hand-written hex literal
 // leaves at zero, and a zero alpha is fully transparent.
-pub fn rgba(cr: integer, cg: integer, cb: integer, ca: integer) -> integer
+pub fn rgba(cr: integer, cg: integer, cb: integer, ca: integer) -> i64
 
 // Opaque colour: the same pack with alpha 255.  `rgb(255, 0, 0)` is 0xFFFF0000 —
 // NOT the 0xFF0000 a reader reaches for, which has alpha 0.
 // Example: @GFX-001 — why the literal and this call are different colours, and
 // what each compositing path does with the difference.
-pub fn rgb(cr: integer, cg: integer, cb: integer) -> integer
+pub fn rgb(cr: integer, cg: integer, cb: integer) -> i64
 
 // The channels back out of a packed colour, matching `rgba`'s layout — red,
 // green, blue, then alpha off the high byte.
-pub fn color_r(color: integer) -> integer
+pub fn color_r(color: i64) -> integer
 
 // Green.
-pub fn color_g(color: integer) -> integer
+pub fn color_g(color: i64) -> integer
 
 // Blue.
-pub fn color_b(color: integer) -> integer
+pub fn color_b(color: i64) -> integer
 
 // Alpha.  255 is opaque; a colour written as a bare 0xRRGGBB literal reads 0
 // here, which is what makes it composite to nothing.
-pub fn color_a(color: integer) -> integer
+pub fn color_a(color: i64) -> integer
 
 // A 2D pixel canvas: one packed 0xAARRGGBB `u32` a pixel, 4 bytes, stored
 // row-major: data[y * width + x].  A colour handed to a canvas keeps its low 32 bits.
@@ -42,14 +42,14 @@ pub struct Canvas {
 }
 
 // Create a canvas filled with a solid color.
-pub fn canvas(cw: integer, ch: integer, fill_color: integer) -> Canvas
+pub fn canvas(cw: integer, ch: integer, fill_color: i64) -> Canvas
 
 // Get pixel color at (x, y). Returns 0 if out of bounds — and 0 is a COLOUR the
 // canvas can hold (`rgba(0, 0, 0, 0)`), so the answer cannot serve as a bounds
 // test.  Bound with `width`/`height`.
 // Example: @GFX-003 — a neighbourhood scan that tests the returned colour
 // miscounts its own transparent pixels as off-canvas.
-pub fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> integer
+pub fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> i64
 
 // Set pixel color at (x, y). No-op if out of bounds.  STORES the colour byte for
 // byte, alpha included — it does not composite; `blend_pixel` does.
@@ -57,62 +57,62 @@ pub fn get_pixel(self: const Canvas, gx: integer, gy: integer) -> integer
 // it, rather than showing through it.
 // Example: @GFX-003 — an out-of-range coordinate is declined in silence, so a
 // wrong index is a missing part of the drawing, never a message.
-pub fn set_pixel(self: Canvas, sx: integer, sy: integer, color: integer)
+pub fn set_pixel(self: Canvas, sx: integer, sy: integer, color: i64)
 
 // Fill the entire canvas with a solid color.
-pub fn clear(self: Canvas, color: integer)
+pub fn clear(self: Canvas, color: i64)
 
 // Alpha-blend src over dst. Both are 0xAARRGGBB packed integers.
 // Uses standard "src over" compositing: out = src * alpha + dst * (1 - alpha).
-pub fn blend(dst: integer, src: integer) -> integer
+pub fn blend(dst: i64, src: i64) -> i64
 
 // Draw a pixel with alpha blending at (x, y) — the compositing counterpart to
 // `set_pixel`, and the one a caller reaching for alpha usually meant.
 // Example: @GFX-002 — store versus composite, side by side.
-pub fn blend_pixel(self: Canvas, bx: integer, by: integer, color: integer)
+pub fn blend_pixel(self: Canvas, bx: integer, by: integer, color: i64)
 
 // Fill a rectangle with a solid color. Clipped to canvas bounds.  Like every
 // solid primitive here it STORES the colour (see `set_pixel`); a rectangle drawn
 // in a half-transparent colour is not a translucent overlay.
 // Example: @GFX-002 — what the buffer holds afterwards.
-pub fn fill_rect(self: Canvas, rx: integer, ry: integer, rw: integer, rh: integer, color: integer)
+pub fn fill_rect(self: Canvas, rx: integer, ry: integer, rw: integer, rh: integer, color: i64)
 
 // Draw a horizontal line from (x0, y) to (x1, y). Clipped.  The end is
 // EXCLUSIVE — `[x0, x1)` — and a reversed span draws nothing rather than being
 // normalised.
 // Example: @GFX-004 — where a span starts and stops, and what silence looks like.
-pub fn hline(self: Canvas, hx0: integer, hx1: integer, hy: integer, color: integer)
+pub fn hline(self: Canvas, hx0: integer, hx1: integer, hy: integer, color: i64)
 
 // Draw a vertical line from (x, y0) to (x, y1). Clipped.  Exclusive end and
 // no normalisation, exactly like `hline`.
 // Example: @GFX-004 — the half-open span rule on both axes.
-pub fn vline(self: Canvas, vx: integer, vy0: integer, vy1: integer, color: integer)
+pub fn vline(self: Canvas, vx: integer, vy0: integer, vy1: integer, color: i64)
 
 // Draw a rectangle outline (1px border). Clipped.  Built from four half-open
 // spans, so (x, y, w, h) covers x .. x + w - 1 by y .. y + h - 1.
 // Example: @GFX-004 — the exact pixels, and the hollow interior.
-pub fn draw_rect(self: Canvas, drx: integer, dry: integer, drw: integer, drh: integer, color: integer)
+pub fn draw_rect(self: Canvas, drx: integer, dry: integer, drw: integer, drh: integer, color: i64)
 
 // --- GL2.2: Bresenham line drawing ---
 
 // Draw a line from (x0, y0) to (x1, y1) using Bresenham's algorithm.
 // Handles all octants. Each pixel is set (no blending).
-pub fn draw_line(self: Canvas, lx0: integer, ly0: integer, lx1: integer, ly1: integer, color: integer)
+pub fn draw_line(self: Canvas, lx0: integer, ly0: integer, lx1: integer, ly1: integer, color: i64)
 
 // --- GL2.3: Circle and ellipse ---
 
 // Draw a circle outline using the midpoint algorithm.
 // Center at (cx, cy) with the given radius. Clipped via set_pixel.
-pub fn draw_circle(self: Canvas, ccx: integer, ccy: integer, radius: integer, color: integer)
+pub fn draw_circle(self: Canvas, ccx: integer, ccy: integer, radius: integer, color: i64)
 
 // Fill a circle (solid disk). Center at (cx, cy), given radius.
-pub fn fill_circle(self: Canvas, fcx: integer, fcy: integer, radius: integer, color: integer)
+pub fn fill_circle(self: Canvas, fcx: integer, fcy: integer, radius: integer, color: i64)
 
 // Fill an axis-aligned ellipse (solid). Center (cx, cy), radii (rx, ry).
-pub fn fill_ellipse(self: Canvas, fex: integer, fey: integer, ferx: integer, fery: integer, color: integer)
+pub fn fill_ellipse(self: Canvas, fex: integer, fey: integer, ferx: integer, fery: integer, color: i64)
 
 // Draw an axis-aligned ellipse outline. Center (cx, cy), radii (rx, ry).
-pub fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery: integer, color: integer)
+pub fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery: integer, color: i64)
 
 // --- GL2.4: Cubic Bezier curves ---
 
@@ -120,19 +120,19 @@ pub fn draw_ellipse(self: Canvas, ecx: integer, ecy: integer, erx: integer, ery:
 // (bx1,by1) and (bx2,by2). Uses adaptive subdivision — splits until segments
 // are flat enough, then draws with Bresenham lines.
 // Flatness threshold: max deviation of control points from the chord.
-pub fn draw_bezier(self: Canvas, bx0: integer, by0: integer, bx1: integer, by1: integer, bx2: integer, by2: integer, bx3: integer, by3: integer, color: integer)
+pub fn draw_bezier(self: Canvas, bx0: integer, by0: integer, bx1: integer, by1: integer, bx2: integer, by2: integer, bx3: integer, by3: integer, color: i64)
 
 // --- GL2.6: Wu anti-aliased line ---
 
 // Draw an anti-aliased line using Xiaolin Wu's algorithm.
 // Uses blend_pixel for sub-pixel coverage.
-pub fn draw_aa_line(self: Canvas, ax0: integer, ay0: integer, ax1: integer, ay1: integer, color: integer)
+pub fn draw_aa_line(self: Canvas, ax0: integer, ay0: integer, ax1: integer, ay1: integer, color: i64)
 
 // --- GL2.5: Triangle fill (scanline) ---
 
 // Fill a triangle with vertices (tx0,ty0), (tx1,ty1), (tx2,ty2).
 // Uses flat-top/flat-bottom decomposition with scanline fill.
-pub fn fill_triangle(self: Canvas, tx0: integer, ty0: integer, tx1: integer, ty1: integer, tx2: integer, ty2: integer, color: integer)
+pub fn fill_triangle(self: Canvas, tx0: integer, ty0: integer, tx1: integer, ty1: integer, tx2: integer, ty2: integer, color: i64)
 
 // A point on the canvas, in pixels.
 // 
@@ -165,7 +165,7 @@ pub struct Coord {
 // row rule below is inclusive rather than the half-open rule a scanline filler
 // usually takes. See the note on `polygon_crossings`.
 // Example: @GFX-006 — the star's hollow middle, and the triangle agreement.
-pub fn fill_polygon(self: Canvas, pts: const vector<Coord>, color: integer)
+pub fn fill_polygon(self: Canvas, pts: const vector<Coord>, color: i64)
 
 // Resample this canvas to `ow` x `oh` with a Lanczos-3 filter.
 // 
@@ -378,11 +378,35 @@ pub struct Window {
   wipes: vector<Wipe>,
 }
 
-// Open a window of `width` x `height` pixels titled `title`.  Null when no window can open here.
+// Open a window of `width` x `height` pixels titled `title`, drawn through OpenGL: the backend
+// a shader given as GLSL alone (`shader`) runs on.  Null when no window can open here.
+// The environment variable `GPU_HOST` names another backend to open on instead (`gpu_vulkan`,
+// `gpu_metal`), for running a program that carries its shaders for it (`shader_of`).
 pub fn open_window(width: integer, height: integer, title: text) -> Window?
+
+// Open a window through the backend whose table is `table` (a backend library's `table()`).
+// For a program that picks its backend itself, and for a test on `gpu_record`, which needs no
+// display.  Null when the table is none or the window does not open.
+pub fn open_window_on(table: i64, width: integer, height: integer, title: text) -> Window?
+
+// Open a window on the backend this machine has (Metal on a Mac, OpenGL or Vulkan elsewhere;
+// `gpu_host` says in which order).  Every shader of the program then carries its source for
+// that backend (`shader_of`): a shader given as GLSL alone compiles on OpenGL only.
+pub fn open_window_native(width: integer, height: integer, title: text) -> Window?
 
 // Open a borderless window covering the screen; read its size with `width()` and `height()`.
 pub fn open_fullscreen(title: text) -> Window?
+
+// `open_fullscreen` on the backend this machine has, as `open_window_native`.
+pub fn open_fullscreen_native(title: text) -> Window?
+
+// What the backend was asked and refused since the window opened, oldest first: a draw with a
+// call missing or out of order.  Empty in a program that draws as this library's calls allow;
+// for a test, and for finding why nothing appears.
+pub fn refusals(self: const Window) -> vector<text>
+
+// The name of the backend this window draws through, for a message.
+pub fn backend(self: const Window) -> text
 
 // Take the window's pending input and apply a resize; false once the window was asked to close
 // (or was closed).  Call once per frame, then read `events()`.
@@ -410,7 +434,7 @@ pub fn height(self: const Window) -> integer
 
 // Clear what the window draws into to `color` (0xAARRGGBB), and its depth to the far end.
 // While `GL_SCISSOR_TEST` is on, only inside the scissor.
-pub fn clear(self: Window, color: integer)
+pub fn clear(self: Window, color: i64)
 
 // Show the frame drawn.
 pub fn swap(self: Window)
@@ -458,6 +482,7 @@ pub struct Shader {
   uniforms: vector<Uniform>,
   block: gpu::Block,
   units: vector<integer>,
+  others: vector<gpu::Source>,  // Its text for the backends that do not read GLSL, as the program gave it (`shader_of`).
   made: vector<Made>,  // The pipelines made of it so far: one for each render state, mesh layout and kind of target it was drawn with.
 }
 
@@ -465,6 +490,20 @@ pub struct Shader {
 // the program does not link (the driver's log says why, on stderr), and for a uniform this
 // library cannot carry (a message names its line).
 pub fn shader(self: Window, vertex: text, fragment: text) -> Shader?
+
+// `shader`, for a program that also runs where GLSL is not read: `sources` holds the same
+// shader for each such backend, by the tag its README names ("spirv" for Vulkan, "msl" for
+// Metal).  The GLSL is still what names the uniforms.  A SPIR-V source is written from the
+// GLSL by `gpu_vulkan/spirv.py` (its "as graphics hands them on" form); the vertex inputs of
+// such a shader are numbered in the order of the locations it wrote, so a mesh's per-copy
+// inputs (`instance_attrib`) are declared at locations in the order of their offsets.  Null,
+// with a message, on a backend none of the sources is for.
+pub fn shader_of(self: Window, vertex: text, fragment: text, sources: const vector<gpu::Source>) -> Shader?
+
+// The two stages of a shader as this library hands them to `gpu`: its uniforms in one block,
+// its samplers named `tex0`, `tex1`, ….  For the tool that writes a shader's SPIR-V
+// (`tools/rewritten.loft`, run by `gpu_vulkan/spirv.py`).  Empty for a shader it cannot carry.
+pub fn rewritten(vertex: text, fragment: text) -> vector<text>
 
 // Set uniform `name` of this shader; a name the program does not declare is ignored, and so is
 // a value that is not the uniform's size.
@@ -598,7 +637,7 @@ pub fn load_texture(self: Window, path: text) -> Texture?
 
 // `content` drawn with `font` at `size` pixels to the em, in `color`, as a texture: the text with
 // 2 pixels of transparent margin around it, for `Painter.image`.
-pub fn text_texture(self: Window, font: const Font, content: text, size: float, color: integer) -> Texture
+pub fn text_texture(self: Window, font: const Font, content: text, size: float, color: i64) -> Texture
 
 // --- 2D drawing on a window: rectangles, images and sprites at pixel positions ---
 
@@ -660,10 +699,10 @@ pub fn group_meshes(stride: integer, mode: integer) -> GroupMeshes
 
 // Upload group `gk`'s vertices — a new group, or new geometry for one already there (its buffer is
 // reused).  No vertices empties the group.
-pub fn upsert( self: GroupMeshes, w: Window, gk: integer, verts: const vector<single>, min_x: single, min_z: single, max_x: single, max_z: single )
+pub fn upsert( self: GroupMeshes, w: Window, gk: i64, verts: const vector<single>, min_x: single, min_z: single, max_x: single, max_z: single )
 
 // Whether group `gk` has been uploaded.
-pub fn has(self: const GroupMeshes, gk: integer) -> boolean
+pub fn has(self: const GroupMeshes, gk: i64) -> boolean
 
 // How many groups the set holds.
 pub fn count(self: const GroupMeshes) -> integer
@@ -778,4 +817,4 @@ pub fn rasterize_text(self: const Font, content: text, size: float) -> Glyph
 
 // Draw `content` with `font` at `size` pixels to the em, its top-left at (x, y), blending `color`
 // by each pixel's coverage.
-pub fn draw_text( self: Canvas, font: const Font, content: text, size: float, x: integer, y: integer, color: integer )
+pub fn draw_text( self: Canvas, font: const Font, content: text, size: float, x: integer, y: integer, color: i64 )

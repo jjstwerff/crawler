@@ -1,5 +1,5 @@
-# random 0.5.2 — public API surface
-# generated from /home/jurjens/.loft/registry/random-0.5.2
+# random 0.5.3 — public API surface
+# generated from /home/jurjens/.loft/registry/random-0.5.3
 # use it with: use random::*;
 
 ## src/random.loft

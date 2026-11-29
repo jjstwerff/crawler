@@ -55,9 +55,14 @@ pub fn class_catalog() -> vector<ClassDef> {
 // With no bundle contributing the total equals the engine's own, so the sequence is exactly
 // what it was — the seam is inert until content uses it.
 //
-// ⚠ len()+key(i) rather than a merged vector<text>: a vector<text> literal in a large
-// function can hang the interpreter (loft#336, LOFT-NOTES). The concatenation is arithmetic
-// on an index, which needs no allocation at all.
+// Merged `vector<text>` repertoire (engine entries, then every contributing bundle's).
+pub fn game_production(producer: text) -> vector<text> {
+  out = engine_production(producer);
+  bn = bundle_production_len(producer);
+  for i in 0..bn { out += [bundle_production_key(producer, i)]; }
+  out
+}
+
 pub fn game_production_len(producer: text) -> integer {
   engine_production_len(producer) + bundle_production_len(producer)
 }

@@ -15,7 +15,7 @@ often; everything else is here.
 **Full procedure + purpose (when/what/where/how, label taxonomy, worked examples):
 FILING.md.** Quick version below. **The upstream ROADMAP crawler depends on** (which
 `loft-lang/plans` `@PLN<N>` issues block us, feed our prototypes, or explain our idioms —
-incl. `@PLN26` = the `make viewer-release` native blocker behind loft#274/#396):
+incl. `@PLN26` = the former `make viewer-release` native blocker behind loft#274/#396, now closed under C `--ship`):
 **UPSTREAM-PLANS.md**.
 
 **Findings written up but NOT yet filed live in `LOFT-HANDOFF.md`** — each already in the
@@ -111,42 +111,27 @@ upgrade, not a statement of what is installed today — the box has moved on pas
   want one removed, **measure that specific site**; do not cite #496, and do not delete on the
   lint's say-so either.
 
-### The older minefield — what still bites
+### The older minefield — 2026-12 status
 
-The old C-series is FIXED and re-verified (struct returns, text handling, cross-module `&`,
-casts, store pressure, struct-literal comprehensions). What remains:
+The old C-series and the 2026.7–2026.8 workarounds are closed on loft 2026-12 (`--ship` C backend):
 
-- **capture-append-reassign on a struct's vector field EMPTIES it** (loft#320: `w = s.v; w +=
-  [x]; s.v = w` → len 0; closed upstream). **NOT yet re-verified on 2026.7.2** — treat as live
-  until someone runs the shrink. Direct `s.v += [x]` works; the pre-allocated array + count +
-  **index-write** idiom (`enemies`/floor-items) stays the default for hot collections.
-- **STILL LIVE — a thin arity-reducing pub wrapper around a big-struct-returning pub fn panics
-  codegen** (loft#339: "Too few parameters on n_<fn>"): don't wrap; pass the defaulted arg at
-  the call sites.
-- **STILL LIVE — a `fn(...) -> vector<single>` whose result is passed to a native FFI call**
-  (e.g. `graphics::gl_upload_vertices`) **SILENTLY ABORTS the program** (no stdout — even
-  earlier `println`s are swallowed — no PNG, exit 0; only a "stores not freed" warning) once
-  the real data pipeline is in context (loft#392, `sev:high`; standalone shrinks all pass →
-  context-dependent store-lifetime). **Workaround (clean): INLINE the buffer-building loop in
-  the caller**, don't route it through a helper that returns `vector<single>`. The silent
-  no-diagnostic failure is the trap — if a GL program produces no output and no PNG, suspect
-  this.
+- ✅ **CLOSED — loft#320** (capture-append-reassign on a struct's vector field): under `@C86`,
+  `w = s.v` is a value copy (`w = &s.v` links the field; `s.v += [x]` appends in place).
+- ✅ **CLOSED — loft#339** (thin arity-reducing `pub` wrapper around a struct/vector-returning
+  `pub fn`): `chunk_mesh` and `chunk_mesh_ov` now share `chunk_mesh_grid` in `src/chunkmesh.loft`.
+- ✅ **CLOSED — loft#392** (`fn(...) -> vector<single>` passed to native GL upload): fixed on the
+  C backend.
 - `!x` on a **non-boolean is a NULL test, not logical-not** — BY DESIGN (loft C69; an
   always-false warning covers `not null` operands). Compare `== 0`.
-- **NEVER swap struct elements of a vector in place via a temp link** (`tmp = v[j]; v[j] =
-  v[k]; v[k] = tmp` DUPLICATES v[k] — slot assignment copies into the slot's storage, so the
-  held link reads the overwrite). Sort by SELECTION into a fresh vector instead (the overland
-  sides corruption; filed as loft#338).
-- **NEVER build `vector<text>` literals in large functions** — they can HANG the interpreter;
-  indexing one in a call argument can PANIC the allocator (loft#336). Use branch-selector
-  functions returning text (`fn key(i) -> text { if ... }`).
-  ⚠ **Re-measured 2026-08-09 on 2026.8.0 and NOT cleared.** A synthetic probe (a big
-  `vector<text>` literal, indexed in a call argument, in a loop) passes — but the recorded
-  trigger is a *large function / deep context*, which the probe does not reproduce, so a
-  green probe is not evidence the defect is gone. The workaround therefore **stays**: the
-  town-production repertoires in `items.loft` are branch selectors and say so at the top.
-  Do not "simplify" them to vectors on the strength of the small probe; if you need this
-  lifted, reproduce it in a real deep caller first.
+- **Struct-element binds are VIEWS (`@C86`, `B-View`; loft#338 closed by design):** `tmp = v[j];
+  v[j] = v[k]; v[k] = tmp` on `vector<Struct>` duplicates `v[k]` because `tmp` views slot `j`.
+  Scalar vectors (`vector<float>`, `vector<integer>`) copy by value and sort in place with `.sort()`
+  (`src/sprite_draw.loft` now uses `xcs.sort()`).
+- ✅ **CLOSED — loft#336** (`vector<text>` literals in deep callers): `src/items.loft` production
+  repertoires now use `const` `vector<text>` tables and `src/playtest.loft` uses `t.split(' ')`.
+- **`@PLN232` `-> &T` place accessors:** `sim_mob_at(s, i) -> &Enemy` (guarded by `sim_mob_valid`)
+  in `src/sim.loft` returns a live place inside `Sim`, retiring the `e = enemies[i]; …;
+  enemies[i] = e;` copy-back pattern.
 - Manifest `{ path = ... }` deps: **#337 is FIXED** (verified 2026-06-14), so the `--lib` dev
   dirs can now become `{ path = … }` deps in `loft.toml`. **`--lib` outranks the registry**
   (VERIFIED) so a sibling shadows a same-named registry copy. The **#322 stale-program-cache**

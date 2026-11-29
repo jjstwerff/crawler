@@ -1,5 +1,5 @@
-# gpu 0.4.1 — public API surface
-# generated from /home/jurjens/.loft/registry/gpu-0.4.1
+# gpu 0.4.3 — public API surface
+# generated from /home/jurjens/.loft/registry/gpu-0.4.3
 # use it with: use gpu::*;
 
 ## src/gpu.loft
@@ -122,10 +122,10 @@ pub fn layout(block: const vector<integer>) -> vector<integer>
 
 // One window (a page's canvas) and its GPU.  Everything made from it is freed when it closes.
 pub struct Device {
-  handle: integer,
-  table: integer,  // The table of the backend that opened it: every call of this device goes through it.
+  handle: i64,
+  table: i64,  // The table of the backend that opened it: every call of this device goes through it.
   pass: integer,  // What the pass in progress draws into (`INTO_*`), -1 between passes.
-  pipe: integer,  // The pipeline bound in this pass, and what it still needs before a draw.
+  pipe: i64,  // The pipeline bound in this pass, and what it still needs before a draw.
   need_block: integer,
   need_textures: integer,
   sampled: integer,
@@ -206,8 +206,8 @@ pub fn refusals(self: const Device) -> vector<text>
 
 // Floats on the GPU: vertices, or the values of drawn copies.
 pub struct Buffer {
-  handle: integer,
-  table: integer,  // The backend that made it, which is the one it is released into.
+  handle: i64,
+  table: i64,  // The backend that made it, which is the one it is released into.
   size: integer,
 }
 
@@ -222,8 +222,8 @@ pub fn floats(self: const Buffer) -> integer
 
 // Vertex numbers on the GPU, for `draw_indexed`.
 pub struct IndexBuffer {
-  handle: integer,
-  table: integer,  // The backend that made it, which is the one it is released into.
+  handle: i64,
+  table: i64,  // The backend that made it, which is the one it is released into.
   size: integer,
 }
 
@@ -237,8 +237,8 @@ pub fn count(self: const IndexBuffer) -> integer
 
 // An image on the GPU: colour (red, green, blue, alpha at 8 bits each) or depth.
 pub struct Texture {
-  handle: integer,
-  table: integer,  // The backend that made it, which is the one it is released into.
+  handle: i64,
+  table: i64,  // The backend that made it, which is the one it is released into.
   w: integer,
   h: integer,
   depth: boolean,
@@ -278,8 +278,8 @@ pub fn height(self: const Texture) -> integer
 
 // What a pass draws into other than the window.  Its textures stay usable after it is gone.
 pub struct Target {
-  handle: integer,
-  table: integer,  // The backend that made it, which is the one it is released into.
+  handle: i64,
+  table: i64,  // The backend that made it, which is the one it is released into.
   into: integer,
   w: integer,
   h: integer,
@@ -298,8 +298,8 @@ pub fn depth_target(self: const Device, depth: const Texture) -> Target
 
 // A program, its inputs and its render state, built for one kind of target.
 pub struct Pipeline {
-  handle: integer,
-  table: integer,  // The backend that made it, which is the one it is released into.
+  handle: i64,
+  table: i64,  // The backend that made it, which is the one it is released into.
   into: integer,
   textures: integer,
   instances: boolean,

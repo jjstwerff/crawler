@@ -1,5 +1,5 @@
-# imaging 0.5.4 — public API surface
-# generated from /home/jurjens/.loft/registry/imaging-0.5.4
+# imaging 0.5.6 — public API surface
+# generated from /home/jurjens/.loft/registry/imaging-0.5.6
 # use it with: use imaging::*;
 
 ## src/imaging.loft
@@ -38,7 +38,7 @@ pub fn value(self: Pixel) -> integer
 // Returns the pixel as a packed 32-bit integer (0xAARRGGBB) — the byte order
 // `graphics::Canvas` uses, so a decoded image can be handed to a canvas without a
 // per-channel loop at the call site.
-pub fn rgba(self: Pixel) -> integer
+pub fn rgba(self: Pixel) -> i64
 
 // Is this texel opaque enough to count as covered?
 // 
@@ -75,4 +75,5 @@ pub fn save_png(self: const Image, path: text) -> boolean
 // check buys past it.
 // Example: @IMG-002 — every colour type arrives as RGBA, and a source without an
 // alpha channel is opaque rather than invisible.
-pub fn png(self: File) -> Image?
+// Example: @IMG-006 — a file states its own size, so the decode has a budget.
+pub fn png(self: File, max_pixels: integer = 67108864) -> Image?

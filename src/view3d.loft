@@ -124,10 +124,7 @@ pub fn build_world_texture3d(win: graphics::Window, s: Sim) -> graphics::Texture
     pal += [graphics::rgba((pr * 255.0) as integer ?? 0, (pg * 255.0) as integer ?? 0,
                            (pb * 255.0) as integer ?? 0, 255)];
   }
-  // Built INLINE and handed straight to the upload — never returned from a helper
-  // (loft#392: a vector routed through a returning function into a native FFI call can
-  // abort the program silently). A canvas holds `u32` pixels, so the palette entry is
-  // masked to its low 32 bits on the way in.
+  // A canvas holds `u32` pixels, so each palette entry is masked to its low 32 bits.
   pix: vector<u32> = [];
   n = t.wt_w * t.wt_h;
   for i in 0..n { pix += [(pal[(t.wt_kind[i] ?? -1) + 1] ?? 0) & 4294967295]; }
@@ -171,11 +168,6 @@ pub struct Scene3d {
 }
 
 // Build the level's 3D scene and upload it.
-//
-// The buffer is built INLINE here and handed straight to `Window.upload` — never
-// returned from a helper. loft#392: a `fn(...) -> vector<single>` whose result reaches
-// the upload SILENTLY ABORTS the program once the real pipeline is in context —
-// no output, no error, exit 0. This shape is the documented workaround, not a style choice.
 pub fn build_scene3d(win: graphics::Window, s: Sim) -> Scene3d {
   build_scene3d_arc(win, s, true)
 }
@@ -391,8 +383,6 @@ pub fn build_scene3d_arc(win: graphics::Window, s: Sim, usearc: boolean) -> Scen
 // The uv is the wall marker (-1,-1) throughout: the world texture covers the WINDOW only, so
 // past it the landcover palette is read per vertex. That is the same discriminator the walls
 // use and needs no shader branch of its own.
-//
-// Same inline-buffer rule as `build_scene3d` (loft#392).
 pub fn build_far3d(win: graphics::Window, s: Sim) -> Scene3d? {
   if s.depth != 0 { return null; }
   buf: vector<single> = [];
@@ -456,14 +446,13 @@ pub fn actors_collect(s: Sim, tex_of: vector<integer>) -> vector<ActorView> {
       // FEET ON THE GROUND (plan #11 P6): a board's base sits at the surface height under it,
       // read through the same function the camera stands on and the floor is drawn from.
       az = ground_at(s, ax, ay);
-      av = ActorView { av_x: ax, av_y: ay, av_z: az, av_w: 1.15, av_h: 2.02,
-                       av_yaw: 0.0,
-                       av_r: (er as float) / 255.0 ?? 0.5,
-                       av_g: (eg as float) / 255.0 ?? 0.5,
-                       av_b: (eb as float) / 255.0 ?? 0.5,
-                       av_tex: tx };
-      out += [av];                        // hoisted: loft#496 nulls all but the first
-    }                                     //   element when a struct temp is inlined here
+      out += [ActorView { av_x: ax, av_y: ay, av_z: az, av_w: 1.15, av_h: 2.02,
+                          av_yaw: 0.0,
+                          av_r: (er as float) / 255.0 ?? 0.5,
+                          av_g: (eg as float) / 255.0 ?? 0.5,
+                          av_b: (eb as float) / 255.0 ?? 0.5,
+                          av_tex: tx }];
+    }
   }
   out
 }
@@ -498,8 +487,8 @@ pub fn view3d_actors(win: graphics::Window, s: Sim, prog: graphics::Shader, avbo
   texs: vector<integer> = [];
   views = actors_collect(s, texs);
   buf: vector<single> = [];
-  n = present_boards(c, views, buf);          // inline: never route a vector<single>
-  if n > 0 {                                  //   through a returning helper (loft#392)
+  n = present_boards(c, views, buf);
+  if n > 0 {
     avbo.update(buf);   // the mesh's vertex count follows the new data: exactly the n boards
     avbo.draw(win, prog, wtex);
   }
