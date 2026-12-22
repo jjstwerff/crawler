@@ -4,17 +4,17 @@ schema_version = 1
 
 [[package]]
 name = "graphics"
-version = "0.14.5"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/graphics-v0.14.5/graphics-0.14.5.tar.gz"
-sha256 = "9a917ac088a43f975eab7583f200795128e20d401f87b880bab77fa6dd36eb49"
+version = "0.14.6"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/graphics-v0.14.6/graphics-0.14.6.tar.gz"
+sha256 = "50f086932461e4c8a65919e3d1163c125b39739f6bb655e706deb1bca8d177a8"
 source = "registry"
 deps = ["glb", "gpu", "gpu_gl", "gpu_host", "imaging", "mesh3d"]
 
 [[package]]
 name = "glb"
-version = "0.1.9"
-url = "https://github.com/loft-lang/loft-libs-assets/releases/download/glb-v0.1.9/glb-0.1.9.tar.gz"
-sha256 = "55534a3600db74afa7b591a4c01dde959a3ec619ea9815d725071015f2242c8e"
+version = "0.1.12"
+url = "https://github.com/loft-lang/loft-libs-assets/releases/download/glb-v0.1.12/glb-0.1.12.tar.gz"
+sha256 = "fb3b3abc430ba13fe5038d255f1cc8e447deaa4894bf3b012315533c7eb9e978"
 source = "registry"
 deps = ["mesh3d"]
 
@@ -27,9 +27,9 @@ source = "registry"
 
 [[package]]
 name = "imaging"
-version = "0.5.6"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/imaging-v0.5.6/imaging-0.5.6.tar.gz"
-sha256 = "a7e3f402d5ea0e5186e357b549789bd224f9e2cb437aa1c4e605d37c396b41cd"
+version = "0.5.7"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/imaging-v0.5.7/imaging-0.5.7.tar.gz"
+sha256 = "59927072e24a3d3b24e7076215ad4921b2ad145c8510612ef68f9555bebfbed3"
 source = "registry"
 
 [[package]]
@@ -49,80 +49,41 @@ deps = ["hex_grid"]
 
 [[package]]
 name = "random"
-version = "0.5.3"
-url = "https://github.com/loft-lang/loft-libs-core/releases/download/random-v0.5.3/random-0.5.3.tar.gz"
-sha256 = "682c4f77fff6d2c35891c5b6b6ceb0f51ebbd9619a3a42c043d553789df59fcf"
+version = "0.5.4"
+url = "https://github.com/loft-lang/loft-libs-core/releases/download/random-v0.5.4/random-0.5.4.tar.gz"
+sha256 = "14efe1566f14495b2b0b8cf7893c1c4fdf46d8c6ed10341e8ee5a9c432bfa057"
 source = "registry"
 
 [[package]]
 name = "hex_field"
-version = "0.1.12"
-url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_field-v0.1.12/hex_field-0.1.12.tar.gz"
-sha256 = "78c2a0415a0fa4aa3a8f68637845f411d3caa3e9d66f4a6ba142069a226db5e8"
+version = "0.1.14"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_field-v0.1.14/hex_field-0.1.14.tar.gz"
+sha256 = "c4e984e767c764ce0f8a776662107b7f3456651684057d674aac183744cd4af0"
 source = "registry"
 
 [[package]]
 name = "hex_edge"
-version = "0.2.8"
-url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_edge-v0.2.8/hex_edge-0.2.8.tar.gz"
-sha256 = "aaa8e4dc328d4a44dd2b108b016ffa53047bd11f1f49596d08f626a2cfc57d06"
+version = "0.2.13"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_edge-v0.2.13/hex_edge-0.2.13.tar.gz"
+sha256 = "f8274cbbd31d0b9b857fcfb9d51d51c63dc5479b8579f0e42a001c0e7d95f296"
 source = "registry"
 deps = ["hex_field"]
 
 [[package]]
 name = "hex_way"
-version = "0.1.8"
-url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_way-v0.1.8/hex_way-0.1.8.tar.gz"
-sha256 = "7a456dfdd03c44976e2565eb448b823613d038aa3a764fe8ccf78ed02bdb6551"
+version = "0.1.10"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_way-v0.1.10/hex_way-0.1.10.tar.gz"
+sha256 = "197e048aec3416b7dc9214330e2f361ae7ae35753037ca4004e6067f38c7157d"
 source = "registry"
 deps = ["hex_edge", "hex_field"]
 
 [[package]]
 name = "hex_roof"
-version = "0.1.11"
-url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_roof-v0.1.11/hex_roof-0.1.11.tar.gz"
-sha256 = "2298471721f3dfad9a9d0d26b4b59fa48cc70d596cb2812331201330a497a153"
+version = "0.1.14"
+url = "https://github.com/loft-lang/loft-libs-world/releases/download/hex_roof-v0.1.14/hex_roof-0.1.14.tar.gz"
+sha256 = "f2e6c4fb8a61a0de9c40fa97cf26aaeff88836b5d8a75a0d35a6daf2e39f4d00"
 source = "registry"
 deps = ["hex_field", "hex_way"]
-
-[[package]]
-name = "gpu"
-version = "0.4.3"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu-v0.4.3/gpu-0.4.3.tar.gz"
-sha256 = "9ec46d8141829545c5467f18fdf5ffb912cd324c2758be617e63ac1e47e68c11"
-source = "registry"
-
-[[package]]
-name = "gpu_gl"
-version = "0.3.6"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_gl-v0.3.6/gpu_gl-0.3.6.tar.gz"
-sha256 = "fd56b418628993c4fc0e7bb38cf848f6517b356d77a466c86c3e05459b1a8a76"
-source = "registry"
-deps = ["gpu"]
-
-[[package]]
-name = "gpu_host"
-version = "0.1.1"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_host-v0.1.1/gpu_host-0.1.1.tar.gz"
-sha256 = "68aa22aa488961f02b70f06d29c7f95736b863604e098f409177400ab4ad368f"
-source = "registry"
-deps = ["gpu", "gpu_gl", "gpu_metal", "gpu_vulkan"]
-
-[[package]]
-name = "gpu_metal"
-version = "0.2.3"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_metal-v0.2.3/gpu_metal-0.2.3.tar.gz"
-sha256 = "44cde76422051a47cfd76bcc01c76c7aa8dbf3da2a50ae79307677ecfeb3988a"
-source = "registry"
-deps = ["gpu"]
-
-[[package]]
-name = "gpu_vulkan"
-version = "0.2.4"
-url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_vulkan-v0.2.4/gpu_vulkan-0.2.4.tar.gz"
-sha256 = "805cb4cd12476e423a6d50e2236023c50a4739383f8da2d97276c9c440f3c4e6"
-source = "registry"
-deps = ["gpu"]
 
 [[package]]
 name = "drawing"
@@ -131,3 +92,42 @@ url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/drawing
 sha256 = "c933f0ed449351660bffdae0169ab00e2372d333fd2b947e0e819adae56d35cb"
 source = "registry"
 deps = ["graphics", "imaging"]
+
+[[package]]
+name = "gpu"
+version = "0.6.1"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu-v0.6.1/gpu-0.6.1.tar.gz"
+sha256 = "e80e9880ebb2a101ba7af2ff4d29c5a22196c38f8f9d01e56c3480b822f5833f"
+source = "registry"
+
+[[package]]
+name = "gpu_gl"
+version = "0.3.10"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_gl-v0.3.10/gpu_gl-0.3.10.tar.gz"
+sha256 = "9020c72c0f0e117e209e8a3985ceb02c110fc0f3fa7c199f33840d3652398fad"
+source = "registry"
+deps = ["gpu"]
+
+[[package]]
+name = "gpu_host"
+version = "0.1.3"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_host-v0.1.3/gpu_host-0.1.3.tar.gz"
+sha256 = "2980244718b6234f974a78aaa0d24e7574b87e0760e23ae9189c99534e4a9058"
+source = "registry"
+deps = ["gpu", "gpu_gl", "gpu_metal", "gpu_vulkan"]
+
+[[package]]
+name = "gpu_metal"
+version = "0.2.6"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_metal-v0.2.6/gpu_metal-0.2.6.tar.gz"
+sha256 = "b14ba0c11e224e1501d77717f9fe090cef102ae97dd6830deba38ecf6b81c7b8"
+source = "registry"
+deps = ["gpu"]
+
+[[package]]
+name = "gpu_vulkan"
+version = "0.2.6"
+url = "https://github.com/loft-lang/loft-libs-graphics/releases/download/gpu_vulkan-v0.2.6/gpu_vulkan-0.2.6.tar.gz"
+sha256 = "aa3d27f037aaa2572ef834bcafbe1642e1b46fbe6bb60a771bd23d93e308424f"
+source = "registry"
+deps = ["gpu"]
