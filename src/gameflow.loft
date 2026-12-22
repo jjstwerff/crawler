@@ -47,7 +47,7 @@ pub fn stat_name(i: integer) -> text {
 
 // Apply an action intent. Returns 1 when a raise-stat actually landed (the
 // host's character page rebakes on it); 0 otherwise.
-pub fn flow_action(s: Sim, kind: integer, a1: integer, a2: integer) -> integer {
+pub fn flow_action(s: &Sim, kind: integer, a1: integer, a2: integer) -> integer {
   if kind == 1 { sim_wait(s); }
   if kind == 2 { sim_pickup(s); }
   if kind == 3 { use_slot(s, a1); }
@@ -67,7 +67,7 @@ pub fn flow_action(s: Sim, kind: integer, a1: integer, a2: integer) -> integer {
 // the wilderness window crossing). (sq, sr) is the walk-onto stair tracker.
 // Returns (s', sq', sr', changed) — changed = 1 when the LEVEL was rebuilt
 // (respawn/descend/travel): the caller rebuilds walls/HUD/VBOs.
-pub fn flow_move(s: Sim, fwd: integer, turn: integer, dt: float,
+pub fn flow_move(s: &Sim, fwd: integer, turn: integer, dt: float,
                  sq: integer, sr: integer) -> (Sim, integer, integer, integer) {
   sim_step(s, fwd, turn, dt);
   if sim_over(s) {                // death is not permadeath: respawn at the anchor

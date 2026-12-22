@@ -21,3 +21,9 @@ hex_field   = ">=0.1.11"    # HexSet/VecMap/Labels/Heights/EdgeSet/Stencil, trac
 hex_edge    = ">=0.2.7"     # collision as an EDGE SET: passable/collide/sweep_path/sight_clear
 hex_way     = ">=0.1.7"     # ways as exact curves + the one rasterising pass
 hex_roof    = ">=0.1.10"    # every roof form as one distance read through a profile
+
+# graphics 0.14 asks for `gpu >=0.4.1`, which resolves inside the 0.4 line, and every gpu
+# before 0.6.1 writes its drop hooks as `fn OpDrop` — current loft refuses that
+# (`hook-written-as-fn`: write `operator drop`).  Declaring gpu here takes the whole tree
+# to 0.6.1, the first release with the cure; graphics 0.14.6 builds against it unchanged.
+gpu         = ">=0.6.1"

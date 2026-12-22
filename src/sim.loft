@@ -817,14 +817,14 @@ fn apply_dr(dmg: integer, ac: integer) -> integer {
 // Equip the inventory item at index `ii` into its slot; any displaced item returns to
 // that inventory slot, else the slot is removed (compacted). Recomputes stats.
 pub fn sim_equip(s: &Sim, ii: integer) {
-  iv = s.inv;
+  iv = &s.inv;
   if ii < 0 || ii >= s.ninv || ii >= len(iv) { return; }
   defidx = iv[ii] ?? -1;
   if defidx < 0 { return; }
   sim_identify(s, defidx);                  // wielding reveals the kind (rings/amulets) for the game
   itbl = game_items();
   sl = item_slot(itbl, defidx);
-  eq = s.eq;
+  eq = &s.eq;
   if sl <= 0 || sl >= len(eq) { return; }   // not wieldable / out of range
   // Rings have TWO locations (L = SLOT_RING, R = SLOT_RING2): fill the first free, else swap the left.
   if sl == SLOT_RING {
@@ -836,8 +836,8 @@ pub fn sim_equip(s: &Sim, ii: integer) {
   // ⚠ THE DAMAGE MOVES WITH THE ITEM, IN LOCKSTEP WITH THE DEF INDEX (I-MEND). Every write
   // to `eq`/`inv` in this file has a partner write here; a missed one is a SILENT repair,
   // which is the one failure this design can have. `mendtest` walks each seam for that reason.
-  ed = s.eq_dmg;
-  idg = s.inv_dmg;
+  ed = &s.eq_dmg;
+  idg = &s.inv_dmg;
   mydmg = 0;
   if ii < len(idg) { mydmg = idg[ii] ?? 0; }
   prevdmg = 0;
@@ -860,13 +860,13 @@ pub fn sim_equip(s: &Sim, ii: integer) {
 
 // Unequip slot `sl` back to inventory (if room). Recomputes stats.
 pub fn sim_unequip(s: &Sim, sl: integer) {
-  eq = s.eq;
+  eq = &s.eq;
   if sl <= 0 || sl >= len(eq) { return; }
   e = eq[sl] ?? 0;
   if e == 0 { return; }
-  iv = s.inv;
-  ed = s.eq_dmg;
-  idg = s.inv_dmg;
+  iv = &s.inv;
+  ed = &s.eq_dmg;
+  idg = &s.inv_dmg;
   n = s.ninv;
   if n >= 0 && n < len(iv) {
     iv[n] = e - 1;
@@ -884,7 +884,7 @@ pub fn sim_starting_loadout(s: &Sim) {
   itbl = game_items();
   di = item_index(itbl, "dagger");
   ai = item_index(itbl, "soft_leather_armor");
-  eq = s.eq;
+  eq = &s.eq;
   if di >= 0 && SLOT_WEAPON < len(eq) { eq[SLOT_WEAPON] = di + 1; }
   if ai >= 0 && SLOT_BODY < len(eq) { eq[SLOT_BODY] = ai + 1; }
   refresh_stats(s);
@@ -901,12 +901,12 @@ pub fn sim_give_item(s: &Sim, key: text) {
   idx = item_index(itbl, key);
   if idx >= 0 && s.ninv < INV_MAX {
     n = s.ninv;
-    v = s.inv;
+    v = &s.inv;
     v[n] = idx;
     // ⚠ ZERO THE CONDITION, DO NOT INHERIT IT. `sim_consume_inv` shifts the tail down and
     // leaves the vacated slot holding its old value, so an arriving item that trusted the
     // slot would be born damaged by whatever stood there last (I-MEND).
-    dgv = s.inv_dmg;
+    dgv = &s.inv_dmg;
     if n < len(dgv) { dgv[n] = 0; }
     s.ninv = n + 1;
     sim_qs_autoslot(s, idx);    // first useable item of its kind auto-fills a quick-slot
@@ -955,7 +955,7 @@ fn qs_find(s: Sim, defidx: integer) -> integer {
 // lives in at most one slot, so any prior slot holding it is cleared first (re-bind = move). The
 // slot's previous occupant is simply overwritten (unbound). defidx < 0 clears the slot.
 pub fn sim_qs_bind(s: &Sim, k: integer, defidx: integer) {
-  q = s.qs;
+  q = &s.qs;
   if k < 0 || k >= len(q) { return; }
   if defidx < 0 { q[k] = 0; return; }
   prev = qs_find(s, defidx);                 // move: clear an existing binding of this def
@@ -1030,7 +1030,7 @@ pub fn sim_identified(s: Sim, defidx: integer) -> boolean {
 
 // Mark this item KIND identified. Returns true if it was NEWLY revealed (for the "It was …!" line).
 pub fn sim_identify(s: &Sim, defidx: integer) -> boolean {
-  kv = s.known;
+  kv = &s.known;
   if defidx < 0 || defidx >= len(kv) { return false; }
   if (kv[defidx] ?? 0) != 0 { return false; }
   kv[defidx] = 1;                            // index-write on a captured field vector persists (C18)
@@ -1150,8 +1150,8 @@ pub fn sim_find_item(s: Sim, key: text) -> integer {
 
 // Remove one item from inventory slot `slot` (shift the tail down) — a single-use consume.
 pub fn sim_consume_inv(s: &Sim, slot: integer) {
-  iv = s.inv;
-  idg = s.inv_dmg;
+  iv = &s.inv;
+  idg = &s.inv_dmg;
   n = s.ninv;
   if slot < 0 || slot >= n { return; }
   for k in slot..(n - 1) {
@@ -1172,8 +1172,8 @@ pub fn sim_equip_by_key(s: &Sim, key: text) {
   if idx >= 0 && idx < len(itbl) {
     d = itbl[idx];
     sl = d.i_slot;
-    eq = s.eq;
-    ed = s.eq_dmg;
+    eq = &s.eq;
+    ed = &s.eq_dmg;
     if sl >= 0 && sl < len(eq) { eq[sl] = idx + 1; }
     if sl >= 0 && sl < len(ed) { ed[sl] = 0; }   // conjured straight into the slot: sound
   }
@@ -1269,8 +1269,8 @@ fn apply_creation(s: &Sim) {
   // name is the stat key, so a mis-ordered row is a compile error rather than a silent swap.
   rmods = [rd.r_might, rd.r_endu, rd.r_dex, rd.r_perc, rd.r_speed, rd.r_will, rd.r_char, rd.r_hand];
   cmods = [cd.c_might, cd.c_endu, cd.c_dex, cd.c_perc, cd.c_speed, cd.c_will, cd.c_char, cd.c_hand];
-  sm = s.stat_max;
-  sc = s.stat_cur;
+  sm = &s.stat_max;
+  sc = &s.stat_cur;
   for i in 0..NUM_STATS {
     v = (base[i] ?? 0) + (rmods[i] ?? 0) + (cmods[i] ?? 0);
     if v < 3 { v = 3; }
@@ -1431,8 +1431,8 @@ fn stat_eff(s: Sim, i: integer) -> integer {
 pub fn sim_grant_stat(s: &Sim, stat: text, n: integer) {
   i = stat_index(stat);
   if i >= 0 {
-    mx = s.stat_max; mx[i] = (mx[i] ?? 0) + n;
-    cu = s.stat_cur; cu[i] = (cu[i] ?? 0) + n;
+    mx = &s.stat_max; mx[i] = (mx[i] ?? 0) + n;
+    cu = &s.stat_cur; cu[i] = (cu[i] ?? 0) + n;
     refresh_stats(s);
   }
 }
@@ -1443,7 +1443,7 @@ pub fn sim_drain_stat(s: &Sim, stat: text, n: integer) {
   i = stat_index(stat);
   if i >= 0 {
     if stat_sustained(s, i) { sim_log(s, "Your body resists the drain."); return; }
-    cu = s.stat_cur;
+    cu = &s.stat_cur;
     c = (cu[i] ?? 0) - n;
     if c < 1 { c = 1; }
     cu[i] = c;
@@ -1456,7 +1456,7 @@ pub fn sim_restore_stat(s: &Sim, stat: text) {
   i = stat_index(stat);
   if i >= 0 {
     mx = s.stat_max;
-    cu = s.stat_cur;
+    cu = &s.stat_cur;
     cu[i] = mx[i] ?? 0;
     refresh_stats(s);
   }
@@ -1467,8 +1467,8 @@ pub fn sim_restore_stat(s: &Sim, stat: text) {
 pub fn sim_buff_stat(s: &Sim, stat: text, n: integer, turns: integer) {
   i = stat_index(stat);
   if i >= 0 {
-    tv = s.stat_tmp; tv[i] = n;
-    ttv = s.stat_tmp_t; ttv[i] = turns;
+    tv = &s.stat_tmp; tv[i] = n;
+    ttv = &s.stat_tmp_t; ttv[i] = turns;
   }
 }
 
@@ -1628,7 +1628,7 @@ pub fn sim_blink(s: &Sim, max_d: integer) {
 // Reveal the whole level on the memory map (Scroll of Magic Mapping). Index-write on the captured
 // `seen` vector persists (C18-safe).
 pub fn sim_reveal_map(s: &Sim) {
-  seen = s.seen;
+  seen = &s.seen;
   for i in 0..len(seen) { seen[i] = 1; }
 }
 
@@ -1660,7 +1660,7 @@ pub fn sim_light_radius(s: Sim) -> integer {
 // sim_msg_at (k=0 = newest). Fixed array + write head — C18-safe (index-write + integer increment on
 // a struct field both persist; never grow the vector).
 pub fn sim_log(s: &Sim, m: text) {
-  q = s.msg_q;
+  q = &s.msg_q;
   i = (s.msg_n % MSG_MAX) ?? 0;
   if i >= 0 && i < len(q) { q[i] = m; }
   s.msg_n = s.msg_n + 1;
@@ -1698,11 +1698,11 @@ pub fn sim_award_xp(s: &Sim, amount: integer) {
 pub fn sim_raise_stat(s: &Sim, stat: text) -> boolean {
   i = stat_index(stat);
   if i < 0 || s.stat_pts <= 0 { return false; }
-  ga = s.stat_grown_at;
+  ga = &s.stat_grown_at;
   last = ga[i] ?? 0;
   if last != 0 && (s.player.clevel - last) < STAT_COOLDOWN { return false; }   // on cooldown
-  mx = s.stat_max; mx[i] = (mx[i] ?? 0) + 1;
-  cu = s.stat_cur; cu[i] = (cu[i] ?? 0) + 1;
+  mx = &s.stat_max; mx[i] = (mx[i] ?? 0) + 1;
+  cu = &s.stat_cur; cu[i] = (cu[i] ?? 0) + 1;
   ga[i] = s.player.clevel;
   s.stat_pts = s.stat_pts - 1;
   refresh_stats(s);
@@ -1739,12 +1739,12 @@ pub fn sim_roll(s: &Sim, lo: integer, hi: integer) -> integer {   // pub: castfx
 // into the fixed arrays at the count slot — runtime append to a struct field is
 // unreliable in loft, so we index-write like `enemies`.
 fn add_floor(s: &Sim, q: integer, r: integer, gold: integer, cat: integer, def: integer) {
-  fq = s.fi_q;
-  fr = s.fi_r;
-  fg = s.fi_gold;
-  fc = s.fi_cat;
-  fd = s.fi_def;
-  fl = s.fi_live;
+  fq = &s.fi_q;
+  fr = &s.fi_r;
+  fg = &s.fi_gold;
+  fc = &s.fi_cat;
+  fd = &s.fi_def;
+  fl = &s.fi_live;
   n = s.fi_n;
   if n >= 0 && n < len(fq) && n < len(fr) && n < len(fg) && n < len(fc) && n < len(fd) && n < len(fl) {
     fq[n] = q;
@@ -1814,7 +1814,7 @@ pub fn capped_dmg(base: integer, att_lvl: integer, def_lvl: integer) -> integer 
 // Player hits enemy `idx` for capped melee damage; on a kill, awards XP and drops loot.
 fn player_attack(s: &Sim, idx: integer) {
   if !sim_mob_valid(s, idx) { return; }
-  e = sim_mob_at(s, idx);
+  e = &sim_mob_at(s, idx);
   if e.alive {
     e.hp -= capped_dmg(s.wdam, s.player.clevel, e.mlvl);
     gain = 0;
@@ -1874,7 +1874,7 @@ fn aim_target(s: Sim) -> integer {
 pub fn sim_bolt(s: &Sim, dam: integer) -> integer {
   target = aim_target(s);
   if !sim_mob_valid(s, target) { return 0; }
-  e = sim_mob_at(s, target);
+  e = &sim_mob_at(s, target);
   e.hp -= capped_dmg(dam, s.player.clevel, e.mlvl);
   ret = 3;
   gain = 0;
@@ -1910,7 +1910,7 @@ pub fn sim_fire(s: &Sim) -> integer {
   if ammo_slot < 0 { return 1; }
   target = aim_target(s);
   if !sim_mob_valid(s, target) { return 2; }
-  e = sim_mob_at(s, target);
+  e = &sim_mob_at(s, target);
   ad = iv[ammo_slot] ?? -1;
   avg = item_dd(itbl, ad) * (item_ds(itbl, ad) + 1) / 2 ?? 0;
   base = avg * mult + sim_skill_shoot(s);
@@ -1940,7 +1940,7 @@ fn sim_autocollect_gold(s: &Sim) {
   fq = s.fi_q;
   fr = s.fi_r;
   fg = s.fi_gold;
-  fl = s.fi_live;
+  fl = &s.fi_live;
   n = s.fi_n;
   for i in 0..n {
     if (fl[i] ?? 0) == 1 {
@@ -1962,8 +1962,8 @@ pub fn sim_pickup(s: &Sim) {
   fr = s.fi_r;
   fg = s.fi_gold;
   fd = s.fi_def;
-  fl = s.fi_live;
-  iv = s.inv;
+  fl = &s.fi_live;
+  iv = &s.inv;
   n = s.fi_n;
   for i in 0..n {
     if (fl[i] ?? 0) == 1 {
@@ -1979,7 +1979,7 @@ pub fn sim_pickup(s: &Sim) {
           if ni >= 0 && ni < len(iv) {
             di = fd[i] ?? -1;
             iv[ni] = di;
-            idg9 = s.inv_dmg;
+            idg9 = &s.inv_dmg;
             if ni < len(idg9) { idg9[ni] = 0; }   // what you find off the floor is sound (I-MEND)
             s.ninv = ni + 1;
             sim_log(s, "You pick up the {sim_item_display_name(s, di)}.");
@@ -2049,8 +2049,8 @@ pub fn hex_los(s: Sim, q0: integer, r0: integer, q1: integer, r1: integer) -> bo
 // revealed map (memory; fresh per level → lost on death). The view (or a test) calls
 // this; the visibility set is renderer-agnostic (immediate or GPU — RENDER.md).
 pub fn sim_compute_fov(s: &Sim) {
-  vis = s.vis;
-  seen = s.seen;
+  vis = &s.vis;
+  seen = &s.seen;
   // SURFACE DAYLIGHT: depth 0 has NO light radius — open desert under the sky, the player
   // sees to the screen edge all the time (the view merely clips). Everything is lit; the
   // directed-lamp cone below is a DUNGEON thing.
@@ -2166,14 +2166,14 @@ pub fn sim_monster_sense(s: Sim, i: integer) -> integer {
 // style effect that lights one up. Feeds sim_monster_sense's SEE-without-light channel.
 pub fn sim_make_glow(s: &Sim, i: integer) {
   if !sim_mob_valid(s, i) { return; }
-  e = sim_mob_at(s, i);
+  e = &sim_mob_at(s, i);
   e.flags = e.flags | MF_GLOW;
 }
 
 // Give monster `i` a paralysing gaze (MF_GAZE) — a curse/hex effect, and the test hook for the gaze.
 pub fn sim_make_gaze(s: &Sim, i: integer) {
   if !sim_mob_valid(s, i) { return; }
-  e = sim_mob_at(s, i);
+  e = &sim_mob_at(s, i);
   e.flags = e.flags | MF_GAZE;
 }
 
@@ -2182,7 +2182,7 @@ pub fn sim_make_gaze(s: &Sim, i: integer) {
 // only by finding its one carrier at depth is one the gate cannot see both sides of).
 pub fn sim_make_corrode(s: &Sim, i: integer) {
   if !sim_mob_valid(s, i) { return; }
-  e = sim_mob_at(s, i);
+  e = &sim_mob_at(s, i);
   e.flags = e.flags | MF_CORRODE;
 }
 
@@ -2207,7 +2207,7 @@ pub fn sim_make_corrode(s: &Sim, i: integer) {
 pub fn sim_damage_gear(s: &Sim) -> integer {
   itbl = game_items();
   eq = s.eq;
-  ed = s.eq_dmg;
+  ed = &s.eq_dmg;
   best = -1;
   bestv = -1;
   for sl in 0..NUM_SLOTS {
@@ -2254,7 +2254,7 @@ pub fn sim_smith_mend_when(s: &Sim, gated: boolean) -> integer {
 // without asking twice. ⚠ It does NOT decide whether the smith may: that is the stock's
 // call, and it is made at the one call site so a mend cannot happen without a draw.
 fn mend_one(s: &Sim) -> integer {
-  ed = s.eq_dmg;
+  ed = &s.eq_dmg;
   eq = s.eq;
   for sl in 0..NUM_SLOTS {
     if (ed[sl] ?? 0) != 0 {
@@ -2263,7 +2263,7 @@ fn mend_one(s: &Sim) -> integer {
       return (eq[sl] ?? 0) - 1;
     }
   }
-  idg = s.inv_dmg;
+  idg = &s.inv_dmg;
   iv = s.inv;
   for i in 0..s.ninv {
     if i < len(idg) && (idg[i] ?? 0) != 0 {
@@ -2410,7 +2410,7 @@ fn prod_gated(pi: integer) -> boolean {
 pub fn prod_raise(s: &Sim, producer: text) {
   pi = producer_index(producer);
   if pi < 0 { return; }
-  st = s.prod_stock;
+  st = &s.prod_stock;
   if pi < len(st) {
     have = st[pi] ?? 0;
     // A store has walls. Without the cap the number only ever climbs (measured: 120 in 16
@@ -2437,7 +2437,7 @@ pub fn prod_draw_when(s: &Sim, producer: text, gated: boolean) -> boolean {
   pi = producer_index(producer);
   if pi < 0 { return true; }
   if !gated { return true; }
-  st = s.prod_stock;
+  st = &s.prod_stock;
   have = 0;
   if pi < len(st) { have = st[pi] ?? 0; }
   if have <= 0 { return false; }
@@ -2843,7 +2843,7 @@ fn stand_earn(s: &Sim, n: integer) {
   if s.depth != 0 { return; }
   if town_size(s) < 3 { return; }
   b = stand_slot(s);
-  st = s.stand;
+  st = &s.stand;
   was = st[b + 2] ?? 0;
   deeds = was + n;
   st[b + 2] = deeds;
@@ -3059,7 +3059,7 @@ fn militia_advance(s: &Sim) {
   (q, r) = militia_site(s, false);
   if q < 0 { return; }                     // everything it can hold is held, or a source has the rest
   if !militia_place(s, q, r) { return; }
-  st = s.stand;
+  st = &s.stand;
   st[b + 3] = n + 1;
   (sq, sr) = town_seat(s);
   srole = site_role(s, q, r);
@@ -3112,7 +3112,7 @@ pub fn sim_militia_petition(s: &Sim) -> integer {
   if s.depth != 0 { return 0; }
   if town_size(s) < 3 { return 0; }
   b = stand_slot(s);
-  st = s.stand;
+  st = &s.stand;
   if (st[b + 3] ?? -1) >= 0 { return militia_report(s); }
   if (st[b + 2] ?? 0) < STAND_TRUST { return 1; }
   st[b + 3] = 0;
@@ -3231,7 +3231,7 @@ fn npc_flow_base(s: &Sim, dq: integer, dr: integer, role: integer) -> integer {
   s.flowd_q += [dq];
   s.flowd_r += [dr];
   s.flowd_cls += [cls];
-  d = s.flowd_data;
+  d = &s.flowd_data;
   for i in 0..n { d += [fl[i] ?? FLOW_BIG]; }
   base
 }
@@ -3336,7 +3336,7 @@ fn npc_step(s: &Sim, e: &Enemy) {
 fn npc_trade(s: &Sim, e: &Enemy) {
   itbl = game_items();
   if hex_distance(e.cur_q, e.cur_r, e.hq, e.hr) <= 2 {
-    fl = s.fi_live;
+    fl = &s.fi_live;
     fq = s.fi_q;
     fr = s.fi_r;
     fd = s.fi_def;
@@ -3393,7 +3393,7 @@ fn npc_trade(s: &Sim, e: &Enemy) {
 // alchemist brews nothing. Output as a function of danger, with no new key and no number
 // shown to anybody.
 fn npc_gather(s: &Sim, e: &Enemy) {
-  enemies = s.enemies;
+  enemies = &s.enemies;
   // ⚠ ONE FILL SITE, AND UNSAFE GROUND YIELDS NOTHING (I-WORK, plan #17 `S5`). Both halves
   // are load-bearing and both were measured missing on 2026-08-10:
   //
@@ -3414,7 +3414,7 @@ fn npc_gather(s: &Sim, e: &Enemy) {
     // Trapping a wild thing on the range is a pick too — the original flavour, kept. It is
     // the SAME load, not a second one: the bag holds one trip's worth either way.
     for wl9 in 0..len(enemies) {
-      w9 = enemies[wl9];
+      w9 = &enemies[wl9];
       if w9.alive && w9.role == 12
          && hex_distance(w9.cur_q, w9.cur_r, e.cur_q, e.cur_r) <= 1 {
         w9.alive = false;                // trapped: ingredients for the factory
@@ -3565,7 +3565,7 @@ pub fn sim_tick(s: &Sim) {
     if (s.ticks % SP_REGEN_EVERY ?? 0) == 0 { s.sp += 1; }
   }
   // Temporary stat modifiers (good/bad potions) tick down; expired ones stop applying.
-  ttv = s.stat_tmp_t;
+  ttv = &s.stat_tmp_t;
   for si in 0..NUM_STATS {
     t = ttv[si] ?? 0;
     if t > 0 { ttv[si] = t - 1; }
@@ -3574,9 +3574,9 @@ pub fn sim_tick(s: &Sim) {
   (pq, pr) = px_to_hex(s.px, s.py);
   flow = compute_flow(s, pq, pr);   // shared by every chasing monster this tick
   pstealth = sim_skill_stealth(s);  // shrinks each monster's wake range this tick
-  enemies = s.enemies;
+  enemies = &s.enemies;
   for et in 0..len(enemies) {
-    e = enemies[et];
+    e = &enemies[et];
     if e.alive {
       // Clock-driven speed: bank this tick's energy, spend ENERGY_STEP per action. So a normal
       // monster (speed 10) acts once per tick (keeps pace with the player); a +5 monster banks
@@ -4018,10 +4018,10 @@ pub fn sim_talk_to(s: &Sim, idx: integer) {
       if bslot >= 0 {
         itbl2 = game_items();
         eidx = item_index(itbl2, "circle_phial");
-        iv2 = s.inv;
+        iv2 = &s.inv;
         if eidx >= 0 && bslot < len(iv2) {
           iv2[bslot] = eidx;
-          idg7 = s.inv_dmg;
+          idg7 = &s.inv_dmg;
           if bslot < len(idg7) { idg7[bslot] = 0; }   // a slot re-used for another item starts sound
           sim_grant_gold(s, 60);
           sim_log(s, "The wizard decants your phial with shaking care: 60 gold,");
@@ -4077,10 +4077,10 @@ fn sim_quest_walkons(s: &Sim) {
     if slot >= 0 {
       itbl = game_items();
       bidx = item_index(itbl, "phial_brimming");
-      iv = s.inv;
+      iv = &s.inv;
       if bidx >= 0 && slot < len(iv) {
         iv[slot] = bidx;
-        idg8 = s.inv_dmg;
+        idg8 = &s.inv_dmg;
         if slot < len(idg8) { idg8[slot] = 0; }   // a slot re-used for another item starts sound
         sim_log(s, "You stoop and fill the phial; the water hums against the glass.");
       }
@@ -4132,8 +4132,8 @@ pub fn sim_apply_dead(s: &Sim, dead: vector<integer>) {
 // Store a level's death delta into its per-depth block (OVERWRITE — no growth, bounded).
 pub fn sim_store_dead(s: &Sim, depth: integer, dead: vector<integer>) {
   if depth < 0 || depth >= DEPTH_MAX { return; }
-  di = s.dd_idx;
-  dn = s.dd_n;
+  di = &s.dd_idx;
+  dn = &s.dd_n;
   base = depth * MAX_SPAWNS;
   cnt = 0;
   for k in 0..len(dead) {
@@ -4364,9 +4364,9 @@ pub fn sim_enemy_raid(s: Sim, i: integer) -> integer {
 // den earns the standing a player would have earned for it (plan #17 `S7`). A stand-in that
 // took a shortcut past the accounting would let the gate assert a world the game cannot reach.
 pub fn sim_slay(s: &Sim, i: integer) {
-  es = s.enemies;
+  es = &s.enemies;
   if i < len(es) {
-    e = es[i];
+    e = &es[i];
     if e != null {
       e.alive = false;
       on_hostile_slain(s, e.role, e.tags, e.raid);
@@ -4428,7 +4428,7 @@ pub fn sim_set_speed(s: &Sim, i: integer, gain: integer) {
 // clock passes it — no per-tick countdown. The hook for spells / thrown potions / the speed potion.
 pub fn sim_afflict_enemy(s: &Sim, i: integer, kind: integer, turns: integer) {
   if !sim_mob_valid(s, i) { return; }
-  e = sim_mob_at(s, i);
+  e = &sim_mob_at(s, i);
   until = s.ticks + turns;
   if kind == ST_SLOW { e.slow_until = until; }
   if kind == ST_STUN { e.stun_until = until; }
@@ -4823,7 +4823,7 @@ fn tile_solid(tiles: vector<integer>, w: integer, h: integer, q: integer, r: int
 fn assign_flavours(s: &Sim, seed: integer) {
   itbl = game_items();
   n = len(itbl);
-  fl = s.flavour_idx;                       // captured field vector — index-writes persist (C18)
+  fl = &s.flavour_idx;                       // captured field vector — index-writes persist (C18)
   cats = [IT_POTION, IT_SCROLL, IT_WAND, IT_STAFF, IT_RING, IT_AMULET];
   sm = seed % 2147483647 ?? 0;               // trap-safe reduction before mixing
   for ci in 0..len(cats) {
