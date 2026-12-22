@@ -12,7 +12,7 @@ DT = 0.016666;   // the K1 fixed quantum
 
 // Apply one wire line to a sim (the observer's dispatch, minus the visuals).
 // Returns the new (s, sq, sr).
-fn apply_line(s: Sim, line: text, sq: integer, sr: integer) -> (Sim, integer, integer) {
+fn apply_line(s: &Sim, line: text, sq: integer, sr: integer) -> (Sim, integer, integer) {
   tag = line.byte_at(0);
   (a, b, c) = wire3(line);
   if tag == 84 {        // 'T'
