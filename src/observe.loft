@@ -53,7 +53,7 @@ fn obs_rebuild(w: ObsWorld) {
   // R7 instanced floor: the base hexagon is built once (in main); the first level
   // makes the per-hex instance buffer its draw is given, and each later one re-uploads
   // that buffer in place (plan #7 P6).
-  ivbo = w.wivbo;
+  ivbo = &w.wivbo;
   if ivbo == null {
     w.wivbo = build_world_ivbo(w.win, w.wvao, w.s);
   } else {
@@ -93,7 +93,7 @@ fn obs_tick(w: ObsWorld) {
     return;
   }
   if !w.live { return; }
-  wallvao = w.wallvao;
+  wallvao = &w.wallvao;
   if wallvao == null { return; }   // live implies obs_rebuild ran; this only narrows the type
   key = scene_key(w.s, 0, 0, 0, 0, 0, 0);
   if key != w.last_key {
@@ -105,7 +105,7 @@ fn obs_tick(w: ObsWorld) {
       w.ml = build_msglog(w.win, w.s, w.hud.font);   // the old lines' textures go with the old vector
       w.last_total = tot;
     }
-    wivbo = w.wivbo;
+    wivbo = &w.wivbo;
     if wivbo == null { return; }   // no level yet: obs_rebuild makes the floor's records
     view_draw(w.win, w.painter, w.s, w.hud, w.wprog, w.wvao, wivbo, w.wallprog, wallvao, w.walln,
               w.postprog, w.post);
