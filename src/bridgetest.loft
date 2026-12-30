@@ -167,8 +167,8 @@ fn main() {
   lv = rv * dg;
   sag = lv * lv / (8.0 * rv) ?? 0.0;
   println("vertical curve Rv={rv}, grade change {dg}: length {lv}, offset {sag} = Rv*dg^2/8 {rv * dg * dg / 8.0 ?? 0.0}");
-  if sag < rv * dg * dg / 8.0 * 0.999 ?? 0.0 { ok = false; }
-  if sag > rv * dg * dg / 8.0 * 1.001 ?? 0.0 { ok = false; }
+  if sag < (rv * dg * dg / 8.0 * 0.999 ?? 0.0) { ok = false; }
+  if sag > (rv * dg * dg / 8.0 * 1.001 ?? 0.0) { ok = false; }
 
   // ── 7. the tunnel: the same operation, opposite sign ─────────────────────
   // The bore sits at level -1; the ground above at level 0 is untouched. The bore's own
